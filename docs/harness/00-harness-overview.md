@@ -9,7 +9,7 @@ The harness is a planning and verification layer for AI-assisted development. It
 - `AGENTS.md`
 - `CHANGELOG.md`
 - `LICENSE`
-- `templates/base/AGENTS.md`
+- `templates/project/`
 - `docs/prd/`
 - `docs/meta/`
 - `docs/domain/PROJECT_RULES.md`
@@ -33,6 +33,8 @@ Initial sensor categories:
 - MVP loop completeness,
 - generic app drift,
 - architecture scope creep.
+- generated-project identity leakage,
+- executable content in initialization config files.
 
 ## Harness Maturity Stages
 

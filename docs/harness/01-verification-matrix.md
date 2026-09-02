@@ -6,7 +6,7 @@
 | --- | --- |
 | Required files exist | `bash scripts/verify.sh` |
 | Paths are internally consistent | Markdown path reference check in `scripts/verify.sh` |
-| Repo and generated-project agent entry points are separated | root `AGENTS.md` plus `templates/base/AGENTS.md` |
+| Repo and generated-project files are separated | root maintenance files plus `templates/project/` |
 | Open-source license exists | `LICENSE` is required by `bash scripts/verify.sh` |
 | No source-project-specific terms remain | source-term search |
 | Template placeholders are handled correctly | `--template` allows placeholders; `--instance` rejects them |
@@ -16,6 +16,9 @@
 | Harness stage can be assessed | `docs/harness/05-stage-checklists.md` |
 | Design standards exist | `docs/design.md` is required by `bash scripts/verify.sh` |
 | Config-based initialization exists | `config/init-project.example.env` and `scripts/init-project.sh --config` |
+| Config values cannot execute shell commands | declarative parser in `scripts/init-project.sh` |
+| Generated projects exclude source-only identity and assets | instance leakage checks and `scripts/test-template.sh` |
+| Real initialization remains healthy | `bash scripts/test-template.sh` |
 
 ## Future Fixture or Content Checks
 

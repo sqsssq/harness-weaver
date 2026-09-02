@@ -16,7 +16,7 @@ Start Stage 0 when:
 ## Required Artifacts
 
 - `AGENTS.md`
-- `templates/base/AGENTS.md`
+- `templates/project/AGENTS.md`
 - `LICENSE`
 - `README.md`
 - `docs/prd/`
@@ -33,7 +33,7 @@ Start Stage 0 when:
 ## Completion Checklist
 
 - [ ] Root `AGENTS.md` describes HarnessWeaver repo maintenance.
-- [ ] `templates/base/AGENTS.md` defines generated-project agent behavior.
+- [ ] `templates/project/` defines the generated-project scaffold.
 - [ ] `LICENSE` defines public reuse terms.
 - [ ] PRD files describe product direction and MVP boundaries.
 - [ ] Task workflow defines status lifecycle and task template.

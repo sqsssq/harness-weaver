@@ -16,7 +16,7 @@ Project creators who want a PRD-first, task-based, harness-oriented starting poi
 
 ## Outputs
 
-- A copied project scaffold.
+- A clean generated project scaffold without HarnessWeaver repository-only files.
 - A project-specific `init-project.env` kept local by `.gitignore`.
 - Successful `--instance` and, when enough project-specific content is provided, `--strict-instance` verification.
 - A concise handoff.
@@ -34,6 +34,7 @@ Designed for HarnessWeaver template version `0.2.x` style projects with:
 
 - `config/init-project.example.env`
 - `scripts/init-project.sh --config`
+- `scripts/init-project.sh --target`
 - `scripts/init-project.sh --dry-run`
 - `scripts/verify.sh --instance`
 - `scripts/verify.sh --strict-instance`

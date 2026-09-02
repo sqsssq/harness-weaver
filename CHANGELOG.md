@@ -8,6 +8,26 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.2.0 - 2026-09-02
+
+### Added
+
+- Clean generated-project scaffold under `templates/project/`.
+- Machine-readable source `VERSION` and generated `.harnessweaver-version` files.
+- Repository-local Skill discovery through `.agents/skills/harness-weaver`.
+- End-to-end template regression tests in `scripts/test-template.sh`.
+
+### Changed
+
+- `scripts/init-project.sh` now generates an empty target through `--target` instead of customizing a copied source repository.
+- Generated projects receive project-specific README files and exclude HarnessWeaver branding, skills, and template source.
+- `scripts/verify.sh` now detects template versus instance structure and scans text files only.
+- README, harness guidance, upgrade guidance, and the HarnessWeaver Skill now use the clean generation flow.
+
+### Security
+
+- Initialization config files are parsed as declarative, allowlisted `HW_*` values and are no longer executed as shell code.
+
 ## v0.1.0 - 2026-07-02
 
 Initial HarnessWeaver template.

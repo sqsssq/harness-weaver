@@ -2,7 +2,7 @@
 
 HarnessWeaver is a reusable Codex harness engineering template and optional skill for initializing PRD-first, task-based AI-assisted development projects.
 
-This repository develops the HarnessWeaver template itself. Do not treat the root `AGENTS.md` as the file copied into generated projects. The generated-project version lives at `templates/base/AGENTS.md`.
+This repository develops the HarnessWeaver template itself. Do not treat the root `AGENTS.md` as the file copied into generated projects. The generated-project version lives at `templates/project/AGENTS.md`.
 
 ## Project Context
 
@@ -16,7 +16,7 @@ This repository develops the HarnessWeaver template itself. Do not treat the roo
 
 ```text
 AGENTS.md                 HarnessWeaver repo maintenance rules
-templates/base/AGENTS.md  generated-project AGENTS.md template
+templates/project/        generated-project scaffold
 config/                   initialization config examples
 docs/meta/                reusable Codex workflow
 docs/harness/             harness maturity, sensors, and failure patterns
@@ -32,7 +32,7 @@ skills/                   optional Codex skills for HarnessWeaver workflows
 
 - Keep generated-project template files generic and placeholder-driven.
 - Keep HarnessWeaver repo maintenance rules in this root `AGENTS.md`.
-- Keep generated-project rules in `templates/base/AGENTS.md` and copied template docs.
+- Keep generated-project rules and files in `templates/project/`.
 - Do not add real project task files to `docs/tasks/`; keep only reusable task workflow templates.
 - Do not add product application code to this repository.
 - Run `bash scripts/verify.sh --template` before handoff.
@@ -47,7 +47,7 @@ Before changing the template, read:
 2. `docs/domain/PROJECT_RULES.md`
 3. Relevant files under `docs/harness/`
 4. Relevant files under `docs/meta/`
-5. `templates/base/AGENTS.md` when generated-project behavior is affected
+5. `templates/project/AGENTS.md` when generated-project behavior is affected
 6. `skills/harness-weaver/SKILL.md` when skill behavior is affected
 
 ## Verification
@@ -58,13 +58,10 @@ Prefer:
 bash scripts/verify.sh --template
 ```
 
-For initialization or generated-project changes, also copy the template to a temporary project and run:
+For initialization or generated-project changes, run the temporary-project regression suite:
 
 ```bash
-bash scripts/init-project.sh --config init-project.env --dry-run
-bash scripts/init-project.sh --config init-project.env
-bash scripts/verify.sh --instance
-bash scripts/verify.sh --strict-instance
+bash scripts/test-template.sh
 ```
 
 Do not claim verification passed unless it actually ran.

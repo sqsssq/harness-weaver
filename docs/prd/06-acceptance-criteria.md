@@ -3,7 +3,7 @@
 ## Framework Acceptance Criteria
 
 - Root `AGENTS.md` is the stable Codex entry point for maintaining HarnessWeaver.
-- `templates/base/AGENTS.md` is the generated-project Codex entry point template.
+- `templates/project/` is the generated-project scaffold.
 - `LICENSE` defines public reuse terms.
 - `docs/prd/` describes product direction and MVP boundaries.
 - `docs/meta/` describes reusable AI development workflow.
@@ -13,6 +13,7 @@
 - `config/init-project.example.env` supports repeatable project initialization.
 - `docs/tasks/TASK_TEMPLATE.md` enforces small scope, acceptance criteria, verification, and handoff.
 - `scripts/verify.sh` runs successfully.
+- `scripts/test-template.sh` proves a clean generated project passes instance and strict verification.
 
 ## Future Product Acceptance Criteria
 

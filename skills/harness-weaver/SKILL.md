@@ -1,6 +1,6 @@
 ---
 name: harness-weaver
-description: Initialize, validate, audit, or upgrade projects that use the HarnessWeaver template. Use when the user asks to create, scaffold, copy, bootstrap, initialize, rehearse, reuse, verify, audit, or upgrade a HarnessWeaver-based project; asks in Chinese to 创建、初始化、复用、演练、验证、审计、升级 HarnessWeaver 模板项目; generate or review init-project.env; run init-project.sh; run --template, --instance, or --strict-instance verification; or prepare a handoff for HarnessWeaver project initialization. Do not use for generic project scaffolding unrelated to HarnessWeaver.
+description: Initialize, validate, audit, or upgrade HarnessWeaver projects. Use for generating or rehearsing a HarnessWeaver project, preparing init-project.env, running init-project.sh, checking --template, --instance, or --strict-instance, and Chinese requests to 创建、初始化、复用、演练、验证、审计或升级 HarnessWeaver. Do not use for generic project scaffolding.
 ---
 
 # HarnessWeaver
@@ -32,18 +32,16 @@ If any required input is missing and cannot be inferred safely, ask a concise qu
    - Otherwise ask for the source template location.
    - Do not assume or mention a hard-coded local path such as a specific user's `Projects/harness-weaver` directory unless the user provided it or the current workspace is exactly that repo.
 2. Confirm the target path does not already contain unrelated work. If it exists and is non-empty, ask before overwriting or merging.
-3. Copy the template to the target path.
-   - Exclude `.git/`.
-   - Exclude `skills/` unless the user explicitly wants the skill bundled into the target project.
-   - Exclude local files such as `init-project.env`.
-4. Create `init-project.env` in the target project from `config/init-project.example.env`.
-5. Fill or help the user fill the `HW_*` values. Keep values project-specific.
+3. Create `init-project.env` in the HarnessWeaver source repository from `config/init-project.example.env`.
+4. Fill or help the user fill the `HW_*` values. Keep values project-specific. The file is declarative data and must contain only supported `HW_*` assignments.
+5. Generate the target project through `scripts/init-project.sh --target`. Do not copy the source repository manually; the generator excludes repository-only docs, branding, skills, and template source.
 6. Run:
 
 ```bash
 bash scripts/verify.sh --template
-bash scripts/init-project.sh --config init-project.env --dry-run
-bash scripts/init-project.sh --config init-project.env
+bash scripts/init-project.sh --target "$TARGET_PATH" --config init-project.env --dry-run
+bash scripts/init-project.sh --target "$TARGET_PATH" --config init-project.env
+cd "$TARGET_PATH"
 bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance
 ```
@@ -57,6 +55,7 @@ bash scripts/verify.sh --strict-instance
 - Do not create a real task file in `docs/tasks/` during initialization.
 - Do not commit or push the target project unless the user explicitly asks.
 - Do not treat the example config values as product truth.
+- Do not source or execute initialization config files.
 - Do not hide failed verification. Report failed commands and the next concrete fix.
 
 ## Handoff Shape

@@ -12,14 +12,17 @@ Usage:
 
 Optional:
   --config path/to/init-project.env
+  --target path/to/new-project
   --dry-run
   --generic-failure-mode "generic app drift"
   --primary-user-goal "primary user goal"
   --content-review-status-rule "review status rule"
   --feedback-reasoning-rule "feedback reasoning rule"
 
-This script replaces common HarnessWeaver placeholders in-place.
-Config files use shell-style HW_* variables. See config/init-project.example.env.
+Run from the HarnessWeaver repository with --target to create a clean project.
+Inside a generated project, omit --target to update placeholders in place.
+Config files use declarative HW_* key-value pairs and are never executed.
+See config/init-project.example.env.
 Run `bash scripts/verify.sh --instance` after initialization.
 Run `bash scripts/verify.sh --strict-instance` when the project is ready for task execution.
 EOF
@@ -57,22 +60,81 @@ Non-goals: $non_goals
 Project summary: $project_summary
 Generic failure mode: $generic_failure_mode
 Primary user goal: $primary_user_goal
+Target: ${target_dir:-current generated project}
 
-Run without --dry-run to replace placeholders in templates/base/AGENTS.md, README.md, README.zh-CN.md, and docs/*.md.
+Run without --dry-run to generate or update AGENTS.md, README files, and docs/*.md.
 EOF
+}
+
+allowed_config_key() {
+  case "$1" in
+    HW_PROJECT_NAME|HW_DOMAIN|HW_PRIMARY_USER|HW_MVP_FOCUS|HW_NON_GOALS|HW_PROJECT_SUMMARY|\
+    HW_PRIMARY_USER_PROBLEM|HW_PRODUCT_PROMISE|HW_SUCCESS_CRITERION_1|HW_SUCCESS_CRITERION_2|\
+    HW_SUCCESS_CRITERION_3|HW_IN_SCOPE_1|HW_IN_SCOPE_2|HW_IN_SCOPE_3|HW_OUT_OF_SCOPE_1|\
+    HW_OUT_OF_SCOPE_2|HW_OUT_OF_SCOPE_3|HW_MVP_LOOP_STEP_1|HW_MVP_LOOP_STEP_2|HW_MVP_LOOP_STEP_3|\
+    HW_MVP_LOOP_STEP_4|HW_PRIMARY_FLOW_STEP_1|HW_PRIMARY_FLOW_STEP_2|HW_PRIMARY_FLOW_STEP_3|\
+    HW_PRIMARY_FLOW_STEP_4|HW_EDGE_FLOW_1|HW_EDGE_FLOW_2|HW_EDGE_FLOW_3|HW_CORE_LOOP_STEP_1|\
+    HW_CORE_LOOP_STEP_2|HW_CORE_LOOP_STEP_3|HW_CORE_LOOP_STEP_4|HW_FEATURE_PRINCIPLE_1|\
+    HW_FEATURE_PRINCIPLE_2|HW_FEATURE_PRINCIPLE_3|HW_FIELD_1|HW_FIELD_2|HW_FIELD_3|\
+    HW_PRODUCT_QUESTION_1|HW_PRODUCT_QUESTION_2|HW_PRODUCT_QUESTION_3|HW_TECHNICAL_QUESTION_1|\
+    HW_TECHNICAL_QUESTION_2|HW_TECHNICAL_QUESTION_3|HW_GENERIC_FAILURE_MODE|HW_PRIMARY_USER_GOAL|\
+    HW_CONTENT_REVIEW_STATUS_RULE|HW_FEEDBACK_REASONING_RULE)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 load_config() {
   local file="$1"
+  local line
+  local trimmed
+  local key
+  local value
   if [[ ! -f "$file" ]]; then
     echo "Config file does not exist: $file"
     exit 1
   fi
 
-  set -a
-  # shellcheck disable=SC1090
-  . "$file"
-  set +a
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    trimmed="$(printf '%s' "$line" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+    [[ -z "$trimmed" || "$trimmed" == \#* ]] && continue
+
+    if [[ ! "$trimmed" =~ ^(HW_[A-Z0-9_]+)=(.*)$ ]]; then
+      echo "Invalid config line in $file: $line"
+      echo "Use one HW_NAME=value assignment per line."
+      exit 1
+    fi
+
+    key="${BASH_REMATCH[1]}"
+    value="${BASH_REMATCH[2]}"
+    if ! allowed_config_key "$key"; then
+      echo "Unknown config key in $file: $key"
+      exit 1
+    fi
+
+    if [[ "$value" == \"* ]]; then
+      if [[ "$value" != *\" || ${#value} -lt 2 ]]; then
+        echo "Unterminated double-quoted value for $key in $file"
+        exit 1
+      fi
+      value="${value:1:${#value}-2}"
+    elif [[ "$value" == \'* ]]; then
+      if [[ "$value" != *\' || ${#value} -lt 2 ]]; then
+        echo "Unterminated single-quoted value for $key in $file"
+        exit 1
+      fi
+      value="${value:1:${#value}-2}"
+    elif [[ "$value" =~ [[:space:]] ]]; then
+      echo "Values containing spaces must be quoted for $key in $file"
+      exit 1
+    fi
+
+    printf -v "$key" '%s' "$value"
+  done < "$file"
 }
 
 apply_config_defaults() {
@@ -175,13 +237,22 @@ primary_user_goal=""
 content_review_status_rule="explicit review status"
 feedback_reasoning_rule="why the result or recommendation matters"
 dry_run=0
+target_dir=""
+config_file=""
+source_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 args=("$@")
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --config)
       require_value "$1" "${2-}"
+      config_file="$2"
       load_config "$2"
+      shift 2
+      ;;
+    --target)
+      require_value "$1" "${2-}"
+      target_dir="$2"
       shift 2
       ;;
     --dry-run)
@@ -199,6 +270,10 @@ set -- "${args[@]}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --config)
+      require_value "$1" "${2-}"
+      shift 2
+      ;;
+    --target)
       require_value "$1" "${2-}"
       shift 2
       ;;
@@ -318,6 +393,39 @@ if [[ "$dry_run" -eq 1 ]]; then
   exit 0
 fi
 
+if [[ -n "$target_dir" ]]; then
+  if [[ ! -d "$source_root/templates/project" ]]; then
+    echo "Project template does not exist: $source_root/templates/project"
+    exit 1
+  fi
+  if [[ -e "$target_dir" && ! -d "$target_dir" ]]; then
+    echo "Target exists and is not a directory: $target_dir"
+    exit 1
+  fi
+  if [[ -d "$target_dir" && -n "$(find "$target_dir" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    echo "Target directory is not empty: $target_dir"
+    exit 1
+  fi
+
+  mkdir -p "$target_dir"
+  cp -R "$source_root/templates/project/." "$target_dir/"
+  mkdir -p "$target_dir/scripts"
+  cp "$source_root/scripts/init-project.sh" "$target_dir/scripts/init-project.sh"
+  cp "$source_root/scripts/verify.sh" "$target_dir/scripts/verify.sh"
+  chmod +x "$target_dir/scripts/init-project.sh" "$target_dir/scripts/verify.sh"
+  work_root="$(cd "$target_dir" && pwd)"
+  if [[ -n "$config_file" ]]; then
+    cp "$config_file" "$work_root/init-project.env"
+  fi
+else
+  work_root="$source_root"
+  if [[ -d "$work_root/templates/project" && -f "$work_root/VERSION" ]]; then
+    echo "Refusing to initialize the HarnessWeaver source repository in place."
+    echo "Pass --target path/to/new-project."
+    exit 1
+  fi
+fi
+
 export HW_PROJECT_NAME="$project_name"
 export HW_DOMAIN="$domain"
 export HW_PRIMARY_USER="$primary_user"
@@ -367,7 +475,8 @@ export HW_PRIMARY_USER_GOAL="$primary_user_goal"
 export HW_CONTENT_REVIEW_STATUS_RULE="$content_review_status_rule"
 export HW_FEEDBACK_REASONING_RULE="$feedback_reasoning_rule"
 
-find templates/base README.md README.zh-CN.md docs -type f -name '*.md' -print0 |
+find "$work_root/AGENTS.md" "$work_root/README.md" "$work_root/README.zh-CN.md" "$work_root/docs" \
+  -type f -name '*.md' -print0 |
   xargs -0 perl -0pi -e '
     s/\{PROJECT_NAME\}/$ENV{HW_PROJECT_NAME}/g;
     s/\{DOMAIN\}/$ENV{HW_DOMAIN}/g;
@@ -419,8 +528,7 @@ find templates/base README.md README.zh-CN.md docs -type f -name '*.md' -print0 
     s/\{FEEDBACK_REASONING_RULE\}/$ENV{HW_FEEDBACK_REASONING_RULE}/g;
   '
 
-cp templates/base/AGENTS.md AGENTS.md
-
 echo "Replaced common HarnessWeaver placeholders."
+echo "Project path: $work_root"
 echo "Next: run bash scripts/verify.sh --instance."
 echo "If TODO values remain, resolve them before running bash scripts/verify.sh --strict-instance."

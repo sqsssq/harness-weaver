@@ -58,51 +58,51 @@ HarnessWeaver 适合：
 
 ```bash
 cp config/init-project.example.env init-project.env
-bash scripts/init-project.sh --config init-project.env --dry-run
-bash scripts/init-project.sh --config init-project.env
+# 编辑 init-project.env，然后选择一个空的目标路径。
+bash scripts/init-project.sh --target ../my-project --config init-project.env --dry-run
+bash scripts/init-project.sh --target ../my-project --config init-project.env
+cd ../my-project
 bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance
 ```
 
 ## 如何使用
 
-1. 把这个模板复制到新项目中。
-2. 替换 `{PROJECT_NAME}`、`{DOMAIN}`、`{PRIMARY_USER}` 等占位符。
-3. 填写 `docs/domain/PROJECT_RULES.md`，定义项目专属规则。
-4. 编写或更新 `docs/prd/`。
-5. 在 `docs/tasks/` 下创建小任务。
-6. 在模板状态下运行验证：
+1. Clone 或下载 HarnessWeaver。
+2. 运行模板验证：
 
 ```bash
 bash scripts/verify.sh --template
 ```
 
-7. 用配置文件替换常见占位符：
+3. 创建并编辑本地初始化配置：
 
 ```bash
 cp config/init-project.example.env init-project.env
-# 编辑 init-project.env，然后运行：
-bash scripts/init-project.sh --config init-project.env --dry-run
-bash scripts/init-project.sh --config init-project.env
+# 编辑 init-project.env 后，从 HarnessWeaver 仓库运行：
+bash scripts/init-project.sh --target ../my-project --config init-project.env --dry-run
+bash scripts/init-project.sh --target ../my-project --config init-project.env
 ```
 
 也可以直接通过命令行传入核心字段：
 
 ```bash
 bash scripts/init-project.sh \
+  --target ../my-project \
   --project-name "My Project" \
   --domain "local productivity tool" \
   --primary-user "solo operators" \
   --mvp-focus "capture and review daily notes"
 ```
 
-8. 运行实例验证：
+4. 进入生成项目并运行实例验证：
 
 ```bash
+cd ../my-project
 bash scripts/verify.sh --instance
 ```
 
-9. 继续手动编辑剩余 `TODO`，准备进入 task execution 前运行严格实例验证：
+5. 处理剩余的就绪项，然后在开始任务执行前运行严格实例验证：
 
 ```bash
 bash scripts/verify.sh --strict-instance
@@ -144,7 +144,7 @@ HarnessWeaver 把 harness 分成 5 个阶段。项目不需要一开始完成所
 把通用流程和项目专属规则分开：
 
 - `AGENTS.md`：HarnessWeaver 仓库自身维护规则；
-- `templates/base/AGENTS.md`：生成给目标项目的 `AGENTS.md` 模板；
+- `templates/project/`：干净的目标项目模板；
 - `docs/meta/`：通用 Codex workflow；
 - `docs/harness/`：通用 harness engineering 结构；
 - `docs/domain/`：项目专属 guardrails；
@@ -153,10 +153,11 @@ HarnessWeaver 把 harness 分成 5 个阶段。项目不需要一开始完成所
 - `config/`：可复用初始化配置示例。
 
 模板变更记录在 `CHANGELOG.md`。已有项目如果要吸收新版 HarnessWeaver 改进，可以参考 `docs/meta/UPGRADE_GUIDE.md`。
+当前模板版本记录在 `VERSION`；生成项目会把来源版本记录到 `.harnessweaver-version`。
 
 ## 可选 Codex Skill
 
-本仓库包含一个可选 Codex skill：`skills/harness-weaver/`，用于初始化基于 HarnessWeaver 的项目。这个 skill 属于本仓库配套能力，但新项目不必须复制它。
+本仓库包含一个可选 Codex skill：`skills/harness-weaver/`。Codex 会通过 `.agents/skills/harness-weaver` 在当前仓库中自动发现同一个 skill；生成项目默认不包含它。
 
 ## 验证模式
 
@@ -167,6 +168,8 @@ HarnessWeaver 区分模板验证和实例验证：
 - `bash scripts/verify.sh --strict-instance` 如果发现占位符或未解决的 TODO 标记残留就会失败。
 
 所有模式都会检查必需文件、源项目专属词残留、脚本可执行权限和 Markdown 路径引用。
+
+运行 `bash scripts/test-template.sh` 可以完成一次临时项目生成、实例验证、严格验证和安全配置回归测试。
 
 ## 什么时候适合使用
 

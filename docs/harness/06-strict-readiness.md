@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Strict instance readiness means a copied HarnessWeaver project has enough project-specific context to start task execution without unresolved placeholders or setup TODO markers.
+Strict instance readiness means a generated project has enough project-specific context to start task execution without unresolved placeholders or setup TODO markers.
 
 Run:
 
@@ -14,21 +14,22 @@ bash scripts/verify.sh --strict-instance
 
 1. Copy `config/init-project.example.env` to `init-project.env`.
 2. Fill every `HW_*` value in `init-project.env` with project-specific content.
-3. Preview the initialization:
+3. From the HarnessWeaver source repository, preview generation into an empty target path:
 
 ```bash
-bash scripts/init-project.sh --config init-project.env --dry-run
+bash scripts/init-project.sh --target ../my-project --config init-project.env --dry-run
 ```
 
 4. Initialize the project:
 
 ```bash
-bash scripts/init-project.sh --config init-project.env
+bash scripts/init-project.sh --target ../my-project --config init-project.env
 ```
 
-5. Run:
+5. Enter the generated project and run:
 
 ```bash
+cd ../my-project
 bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance
 ```

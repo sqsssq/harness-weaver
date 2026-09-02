@@ -51,51 +51,51 @@ It is less suitable for:
 
 ```bash
 cp config/init-project.example.env init-project.env
-bash scripts/init-project.sh --config init-project.env --dry-run
-bash scripts/init-project.sh --config init-project.env
+# Edit init-project.env, then choose an empty target path.
+bash scripts/init-project.sh --target ../my-project --config init-project.env --dry-run
+bash scripts/init-project.sh --target ../my-project --config init-project.env
+cd ../my-project
 bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance
 ```
 
 ## How To Use
 
-1. Copy this template into a new project.
-2. Replace placeholders such as `{PROJECT_NAME}`, `{DOMAIN}`, and `{PRIMARY_USER}`.
-3. Fill in `docs/domain/PROJECT_RULES.md`.
-4. Draft or update `docs/prd/`.
-5. Create small task files under `docs/tasks/`.
-6. Run template verification before customization:
+1. Clone or download HarnessWeaver.
+2. Run template verification:
 
 ```bash
 bash scripts/verify.sh --template
 ```
 
-7. Initialize common placeholders with a config file:
+3. Create and edit a local initialization config:
 
 ```bash
 cp config/init-project.example.env init-project.env
-# Edit init-project.env, then run:
-bash scripts/init-project.sh --config init-project.env --dry-run
-bash scripts/init-project.sh --config init-project.env
+# Edit init-project.env, then run from HarnessWeaver:
+bash scripts/init-project.sh --target ../my-project --config init-project.env --dry-run
+bash scripts/init-project.sh --target ../my-project --config init-project.env
 ```
 
 You can also pass the core fields directly:
 
 ```bash
 bash scripts/init-project.sh \
+  --target ../my-project \
   --project-name "My Project" \
   --domain "local productivity tool" \
   --primary-user "solo operators" \
   --mvp-focus "capture and review daily notes"
 ```
 
-8. Run instance verification:
+4. Enter the generated project and run instance verification:
 
 ```bash
+cd ../my-project
 bash scripts/verify.sh --instance
 ```
 
-9. Edit remaining `TODO` values, then run strict instance verification before task execution:
+5. Edit any remaining readiness values, then run strict instance verification before task execution:
 
 ```bash
 bash scripts/verify.sh --strict-instance
@@ -109,7 +109,7 @@ For project-specific UI and experience standards, fill in `docs/design.md` befor
 Keep generic workflow separate from project-specific rules.
 
 - `AGENTS.md`: HarnessWeaver repository maintenance rules.
-- `templates/base/AGENTS.md`: generated-project `AGENTS.md` template.
+- `templates/project/`: clean generated-project scaffold.
 - `docs/meta/`: reusable Codex workflow.
 - `docs/harness/`: reusable harness engineering structure.
 - `docs/domain/`: project-specific guardrails.
@@ -118,10 +118,11 @@ Keep generic workflow separate from project-specific rules.
 - `config/`: reusable initialization config examples.
 
 Template changes are tracked in `CHANGELOG.md`. Existing projects can use `docs/meta/UPGRADE_GUIDE.md` when pulling newer HarnessWeaver improvements forward.
+The current template version is stored in `VERSION`; generated projects record their source version in `.harnessweaver-version`.
 
 ## Optional Codex Skill
 
-This repository includes an optional Codex skill at `skills/harness-weaver/` for initializing HarnessWeaver-based projects. The skill is part of this repo, but it is not required in projects created from the template.
+This repository includes an optional Codex skill at `skills/harness-weaver/`. Codex discovers the same skill inside this repository through `.agents/skills/harness-weaver`. Generated projects do not include the skill unless it is installed separately.
 
 ## Verification Modes
 
@@ -132,6 +133,8 @@ HarnessWeaver separates template verification from instance verification:
 - `bash scripts/verify.sh --strict-instance` fails if placeholder tokens or unresolved TODO markers remain.
 
 All modes check required files, source-project-specific leakage, executable scripts, and Markdown path references.
+
+Run `bash scripts/test-template.sh` to exercise a full temporary initialization, instance verification, strict verification, and safe-config regression test.
 
 ## Harness Stages
 
