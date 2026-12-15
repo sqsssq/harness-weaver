@@ -11,7 +11,22 @@ Use this skill to initialize, validate, audit, or upgrade a project from the Har
 
 For design rationale and scope boundaries, see `references/skill-brief.md` when planning or updating this skill.
 
-## Required Inputs
+## Select the workflow
+
+For audit or validation, inspect the requested repository in place. Skip initialization.
+Run the source template check for a source repository or instance and strict checks
+for a generated project after reviewing its scripts. Only execute trusted configured
+project checks when product verification is in scope. Report skipped checks separately.
+
+For adoption or upgrade, run `python3 scripts/compare-project.py TARGET` from the
+source repository. Read its docs/meta/UPGRADE_GUIDE.md and review differences with
+the target. For a preview, stop after reporting. For an authorized upgrade, merge
+only relevant workflow changes, preserving local rules, tests, ignore entries,
+PRDs, license and project identity. Compare against the old scaffold if available.
+Use a disposable generated project for rendered examples when needed. Validate
+the merged target before updating its version. Report unresolved conflicts.
+
+## New project inputs
 
 Determine these before initializing:
 
@@ -24,7 +39,7 @@ Determine these before initializing:
 
 If any required input is missing and cannot be inferred safely, ask a concise question before modifying files.
 
-## Workflow
+## New project workflow
 
 1. Locate the HarnessWeaver source template.
    - If the current working directory is a HarnessWeaver repo, use the current repo root.
@@ -32,7 +47,7 @@ If any required input is missing and cannot be inferred safely, ask a concise qu
    - Otherwise ask for the source template location.
    - Do not assume or mention a hard-coded local path such as a specific user's `Projects/harness-weaver` directory unless the user provided it or the current workspace is exactly that repo.
 2. Confirm the target path does not already contain unrelated work. If it exists and is non-empty, ask before overwriting or merging.
-3. Create `init-project.env` in the HarnessWeaver source repository from `config/init-project.example.env`.
+3. Use the requested config or create a local config from `config/init-project.example.env`. Preserve existing private values and use the selected path throughout.
 4. Fill or help the user fill the `HW_*` values. Keep values project-specific. The file is declarative data and must contain only supported `HW_*` assignments.
 5. Generate the target project through `scripts/init-project.sh --target`. Do not copy the source repository manually; the generator excludes repository-only docs, branding, skills, and template source.
 6. Run:

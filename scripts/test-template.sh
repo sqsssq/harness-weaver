@@ -91,5 +91,8 @@ if [[ -e "$marker" ]]; then
   exit 1
 fi
 
+python3 "$repo_root/scripts/compare-project.py" "$target" > "$temp_root/comparison"
+grep -qx 'REVIEW AGENTS.md' "$temp_root/comparison"
+grep -qx 'SAME scripts/agent-loop.py' "$temp_root/comparison"
 python3 "$repo_root/scripts/test-loop.py" "$target"
 echo "HarnessWeaver template regression tests passed."

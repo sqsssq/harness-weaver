@@ -30,7 +30,9 @@ Project creators who want a PRD-first, task-based, harness-oriented starting poi
 
 ## Compatibility
 
-Designed for HarnessWeaver template version `0.2.x` style projects with:
+Supports clean generation from v0.2 onward. Use the current source for upgrade
+comparison and check target capabilities before invoking optional commands.
+The baseline includes:
 
 - `config/init-project.example.env`
 - `scripts/init-project.sh --config`

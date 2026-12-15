@@ -11,6 +11,13 @@ Use this guide when an existing project based on HarnessWeaver wants to absorb n
 
 ## Recommended Upgrade Flow
 
+From the source run `python3 scripts/compare-project.py TARGET`. REVIEW includes
+expected project substitutions. MISSING does not imply a file should be copied.
+Resolve conflicts manually. Preserve existing licenses, user content and custom tooling.
+For older projects merge the context guide, loop runner, config, verification scripts
+and ignore rules together. Confirm the target passes verification before recording
+the new version.
+
 1. Review `CHANGELOG.md` in the source HarnessWeaver template.
 2. Identify reusable files that changed, such as:
    - `scripts/verify.sh`

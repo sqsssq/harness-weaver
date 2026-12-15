@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.7.0 - 2026-12-15
+
+- Added a read-only adoption and upgrade comparison and separate skill workflows.
+
 ## v0.6.0 - 2026-12-15
 
 - Run template regressions on Linux and macOS for pushes and pull requests.
