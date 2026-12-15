@@ -86,6 +86,18 @@ def exercise(tmp, ref):
         config.write_text(json.dumps(settings))
     before = tree(target)
     assert execute(sys.executable, app, cwd=target).strip() == "59"
+    if ref == "dc5f16d":
+        partial = migrate("--modules", "loop", "--apply")
+        state = json.loads((target / ".harnessweaver-manifest.json").read_text())
+        assert state["scaffold_version"] == "1.2.0"
+        assert state["modules"]["loop"] == (ROOT / "VERSION").read_text().strip()
+        intermediate = tree(target)
+        full = migrate("--apply")
+        assert (target / "scripts/tasks.py").is_file()
+        migrate("--rollback", full.split("BACKUP ")[1].splitlines()[0])
+        assert tree(target) == intermediate
+        migrate("--rollback", partial.split("BACKUP ")[1].splitlines()[0])
+        assert tree(target) == before
     assert "PREVIEW" in migrate("--dry-run")
     assert before == tree(target)
     result = migrate("--apply")
@@ -206,7 +218,7 @@ with tempfile.TemporaryDirectory() as folder:
     adoption(Path(folder))
 
 
-for revision in ("a6b40b4", "dc5f16d", "35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
+for revision in ("7ba81d2", "a6b40b4", "dc5f16d", "35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
                  "e6ac600", "f5a1987", "7d4041a", "006efb4", "1a57ac1", "33923f4", "6f0c869", "01b7202", "2ccb8ec"):
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder), revision)

@@ -61,6 +61,12 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent Loop
 
+In a generated project, [opt tasks into scheduling](templates/project/docs/tasks/ENGINE.md).
+Run `python3 scripts/tasks.py next` to find unblocked work, then
+`python3 scripts/agent-loop.py --task EXPORT --run export-01` with your IDs.
+The [verification guide](templates/project/docs/meta/ITERATION_LOOP_GUIDE.md)
+describes required checks and JUnit progress tracking. Recommendations never start work automatically.
+
 See [engineering references](docs/harness/REFERENCES.md) for the design sources and scope.
 
 For customized projects preview `python3 scripts/migrate-project.py --target ../my-project --modules loop guides`.

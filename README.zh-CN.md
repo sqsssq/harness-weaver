@@ -68,6 +68,12 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent 验证循环
 
+按[任务指南](templates/project/docs/tasks/ENGINE.md)给任务添加依赖、优先级和必需检查。
+在生成的项目中运行 `python3 scripts/tasks.py next` 查看下一项建议，再使用自己的任务和运行编号执行
+`python3 scripts/agent-loop.py --task EXPORT --run export-01`。
+[验证指南](templates/project/docs/meta/ITERATION_LOOP_GUIDE.md)介绍了验收契约和 JUnit 进度判断。
+推荐命令只读取状态，不会自动启动任务。
+
 参见[工程参考资料](docs/harness/REFERENCES.md)，了解各项设计的来源与适用范围。
 
 深度定制项目可以预览 `python3 scripts/migrate-project.py --target ../my-project --modules loop guides`。

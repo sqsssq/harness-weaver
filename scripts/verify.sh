@@ -54,6 +54,8 @@ echo "=========================="
 echo "Mode: $mode"
 
 project_required_files=(
+  "scripts/tasks.py"
+  "docs/tasks/ENGINE.md"
   "config/harness.json"
   "scripts/agent-loop.py"
   "docs/meta/ITERATION_LOOP_GUIDE.md"
@@ -120,6 +122,8 @@ if [[ "$mode" == "template" ]]; then
     "migration/baselines.zip"
     "scripts/test-migration.py"
     "scripts/test-loop.py"
+    "scripts/test-tasks.py"
+    "templates/project/.harnessweaver-manifest.json"
     "skills/harness-weaver/SKILL.md"
   )
   for file in "${source_required_files[@]}"; do

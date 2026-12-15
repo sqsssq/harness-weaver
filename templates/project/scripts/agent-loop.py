@@ -164,13 +164,11 @@ def decide(results, history, config):
     previous = history[-1] if history else {}
     totals = {r["name"]: r["junit"]["total"] for r in results if "junit" in r}
     reduced = [name for name, count in totals.items() if count < previous.get("totals", {}).get(name, 0)]
-    if reduced:
-        results.append(dict(status="BLOCKED"))
     prior = previous.get("failed_cases", [])
     repeated = previous.get("repeated", 0) + 1 if cases == prior else 1
     best = previous.get("best", len(cases) + 1)
     stalled = previous.get("stalled", 0) + 1 if len(cases) >= best else 0
-    if any(r["status"] == "BLOCKED" for r in results):
+    if reduced or any(r["status"] == "BLOCKED" for r in results):
         decision = "BLOCKED"
     elif not failures:
         decision = "REVIEW_READY"
@@ -184,7 +182,8 @@ def decide(results, history, config):
         decision = "RETRY"
     return dict(decision=decision, failures=failures, repeated=repeated, totals=totals, reduced=reduced,
                 best=min(best, len(cases)), stalled=stalled, failed_cases=cases,
-                resolved=sorted(set(prior) - set(cases)), introduced=sorted(set(cases) - set(prior)))
+                resolved=[] if decision == "BLOCKED" else sorted(set(prior) - set(cases)),
+                introduced=sorted(set(cases) - set(prior)))
 
 
 def workspace(ignore_status=False):
@@ -273,15 +272,28 @@ def main():
     mode.add_argument("--resume", help="inspect the last round without running checks")
     mode.add_argument("--retrospective", action="store_true", help="summarize recurring failures")
     parser.add_argument("--next-action", default="", help="short handoff note for this round")
-    parser.add_argument("--contract", type=Path, help="JSON with required and optional check names")
+    binding = parser.add_mutually_exclusive_group()
+    binding.add_argument("--contract", type=Path, help="JSON with required and optional check names")
+    binding.add_argument("--task", help="use a managed Markdown task's verification contract")
     args = parser.parse_args()
     if args.retrospective:
         return retrospective()
     config = load_config()
     if "verification" in config:
         validate_contract(config["verification"])
-    if args.contract:
-        contract = json.loads(args.contract.read_text())
+    if args.task:
+        if not (ROOT / "scripts/tasks.py").is_file():
+            raise ValueError("Install the tasks module first")
+        sys.dont_write_bytecode = True
+        import tasks
+        task = tasks.load().get(args.task)
+        if not task or "verification" not in task:
+            raise ValueError("Unknown task or missing verification contract")
+        if not args.resume and not tasks.eligible(task):
+            raise ValueError("Task blocked or not ready")
+        config["task"] = args.task
+    if args.contract or args.task:
+        contract = task["verification"] if args.task else json.loads(args.contract.read_text())
         validate_contract(contract)
         defaults = config.get("verification", {})
         required = set(defaults.get("required", [])) | set(contract["required"])

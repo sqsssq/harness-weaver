@@ -1,9 +1,10 @@
 {
   "schema": 1,
-  "scaffold_version": "1.3.0",
+  "scaffold_version": "1.4.0",
   "modules": {
-    "loop": "1.3.0",
-    "guides": "1.3.0"
+    "loop": "1.4.0",
+    "guides": "1.4.0",
+    "tasks": "1.4.0"
   },
   "policy": "template",
   "verification": "template",

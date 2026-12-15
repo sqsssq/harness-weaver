@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v1.4.0 - 2026-12-15
+
+- Add dependency-aware Markdown task scheduling, status transitions and task-bound verification.
+
 ## v1.3.0 - 2026-12-15
 
 - Add required and optional acceptance checks, JUnit evidence and case-level progress detection.

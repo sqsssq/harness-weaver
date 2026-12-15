@@ -41,6 +41,7 @@ bash "$repo_root/scripts/init-project.sh" \
   bash scripts/verify.sh
   bash scripts/verify.sh --instance
   bash scripts/verify.sh --strict-instance
+  python3 -c 'import json, pathlib; m=json.load(open(".harnessweaver-manifest.json")); assert set(m["modules"].values()) == {m["scaffold_version"]} == {pathlib.Path(".harnessweaver-version").read_text().strip()}'
   grep -Fq 'docs/meta/ITERATION_LOOP_GUIDE.md' AGENTS.md
   grep -Fq '## Verification Integrity' AGENTS.md
   grep -Fq '## Definition of Done' AGENTS.md
@@ -99,5 +100,6 @@ fi
 python3 "$repo_root/scripts/compare-project.py" "$target" > "$temp_root/comparison"
 grep -qx 'REVIEW AGENTS.md' "$temp_root/comparison"
 grep -qx 'SAME scripts/agent-loop.py' "$temp_root/comparison"
+python3 "$repo_root/scripts/test-tasks.py" "$target"
 python3 "$repo_root/scripts/test-loop.py" "$target"
 echo "HarnessWeaver template regression tests passed."

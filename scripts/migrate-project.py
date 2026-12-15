@@ -21,6 +21,7 @@ HISTORY = dict(zip(
     "0.2.0 0.3.0 0.3.1 0.4.0 0.5.0 0.6.0 0.7.0 0.8.0 0.9.0 1.0.0 1.0.0-rc.1".split(),
     "35b3273 1881ea8 fc8810c 42e2fdf e3f55e9 00afd81 e6ac600 f5a1987 7d4041a 006efb4 1a57ac1".split()))
 FILES = [
+    "scripts/tasks.py", "docs/tasks/ENGINE.md",
     "AGENTS.md", ".gitignore", "config/harness.json", "scripts/agent-loop.py",
     "scripts/verify.sh", "docs/meta/CONTEXT_GUIDE.md", "docs/meta/ITERATION_LOOP_GUIDE.md",
     "docs/meta/VERIFICATION_GUIDE.md", "docs/meta/TASK_EXECUTION_GUIDE.md",
@@ -32,11 +33,13 @@ HISTORY["1.0.0-rc.3"] = "6f0c869"
 HISTORY["1.0.0-stable"] = "01b7202"
 HISTORY["1.1.0"] = "2ccb8ec"
 MODULES = {
+    "tasks": ["scripts/tasks.py", "docs/tasks/ENGINE.md"],
     "loop": [".gitignore", "config/harness.json", "scripts/agent-loop.py"],
     "guides": ["docs/meta/CONTEXT_GUIDE.md", "docs/meta/ITERATION_LOOP_GUIDE.md"],
 }
 POLICY = {"AGENTS.md", "docs/meta/COMMIT_GUIDE.md"}
 BUNDLE = ROOT / "migration" / "baselines.zip"
+HISTORY["1.3.0"] = "7ba81d2"
 HISTORY["1.2.1"] = "a6b40b4"
 HISTORY["1.2.0"] = "dc5f16d"
 
@@ -363,7 +366,7 @@ def restore(target, path):
             raise ValueError(f"Concurrent edit: {file}")
         write(file, before)
     for directory in reversed(record.get("directories", [])):
-        if directory not in ("docs", "docs/meta", "scripts", "config"):
+        if directory not in ("docs", "docs/meta", "docs/tasks", "scripts", "config"):
             raise ValueError("Unexpected directory in backup")
         folder = target / directory
         if folder.resolve() == folder and folder.is_dir() and not any(folder.iterdir()):
@@ -380,6 +383,8 @@ def migrate(target, changes, partial):
             (target / name).parent.mkdir(parents=True, exist_ok=True)
             write(target / name, after)
         if partial:
+            if "tasks" in partial:
+                compile((target / "scripts/tasks.py").read_bytes(), "tasks.py", "exec")
             if "loop" in partial:
                 compile((target / "scripts/agent-loop.py").read_bytes(), "agent-loop.py", "exec")
                 json.loads((target / "config/harness.json").read_bytes())

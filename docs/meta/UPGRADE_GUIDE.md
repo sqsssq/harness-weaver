@@ -56,7 +56,7 @@ versions, policy handling, verification ownership and the last operation. Later
 upgrades use module-specific baselines. Rollback restores the prior manifest.
 
 Both original v0.1.0 initialization files must match the bundled fingerprints for
-automatic legacy detection. Such projects default to both modules. Unrecognized
+automatic legacy detection. Such projects default to all modules. Unrecognized
 unversioned projects need --adopt. Unknown explicit versions require manual review.
 
 ```bash
@@ -64,7 +64,8 @@ python3 scripts/migrate-project.py --target ../legacy --modules loop guides --co
 python3 scripts/migrate-project.py --target ../existing --adopt --modules guides --dry-run
 ```
 
-Use loop for the runner, local log ignore rule and check configuration. Use guides
+Use tasks for the Markdown scheduler and its guide. Include loop for task-bound
+verification. Use loop for the runner, local log ignore rule and check configuration. Use guides
 for context and iteration documentation. Review the preview before replacing
 --dry-run with --apply. Module installs preserve the version marker, policy,
 product files and verification script. They verify installation only. Rollback
