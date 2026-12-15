@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.8.0 - 2026-12-15
+
+- Recorded three real-library integration checks against direct execution.
+
 ## v0.7.0 - 2026-12-15
 
 - Added a read-only adoption and upgrade comparison and separate skill workflows.
