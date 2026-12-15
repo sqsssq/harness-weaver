@@ -54,6 +54,7 @@ echo "=========================="
 echo "Mode: $mode"
 
 project_required_files=(
+  "scripts/specs.py"
   "scripts/tasks.py"
   "docs/tasks/ENGINE.md"
   "config/harness.json"

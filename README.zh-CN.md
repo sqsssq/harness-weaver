@@ -68,6 +68,9 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent 验证循环
 
+在生成项目中，用 `python3 scripts/specs.py preview proposal.json` 预览增量需求，
+用 `analyze` 检查任务覆盖与必需验证项。变更获批后再用 `archive` 归档。
+
 按[任务指南](templates/project/docs/tasks/ENGINE.md)给任务添加依赖、优先级和必需检查。
 在生成的项目中运行 `python3 scripts/tasks.py next` 查看下一项建议，再使用自己的任务和运行编号执行
 `python3 scripts/agent-loop.py --task EXPORT --run export-01`。

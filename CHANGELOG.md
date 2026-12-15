@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v1.5.0 - 2026-12-15
+
+- Add versioned requirement deltas, read-only coverage analysis and change history.
+
 ## v1.4.0 - 2026-12-15
 
 - Add dependency-aware Markdown task scheduling, status transitions and task-bound verification.

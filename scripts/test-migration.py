@@ -218,7 +218,7 @@ with tempfile.TemporaryDirectory() as folder:
     adoption(Path(folder))
 
 
-for revision in ("7ba81d2", "a6b40b4", "dc5f16d", "35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
+for revision in ("873fb33", "7ba81d2", "a6b40b4", "dc5f16d", "35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
                  "e6ac600", "f5a1987", "7d4041a", "006efb4", "1a57ac1", "33923f4", "6f0c869", "01b7202", "2ccb8ec"):
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder), revision)

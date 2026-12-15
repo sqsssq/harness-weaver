@@ -44,6 +44,37 @@ with tempfile.TemporaryDirectory() as tmp:
         if name == "unit":
             assert "BLOCKED" in invoke("--task", "A", loop=True, ok=False)
     assert "REVIEW_READY" in invoke("--task", "A", "--run", "task-A", loop=True)
+    def specs(*args, ok=True):
+        run = subprocess.run([sys.executable, "scripts/specs.py", *args], cwd=root,
+                             text=True, capture_output=True)
+        assert (run.returncode == 0) == ok, run
+        return run.stdout + run.stderr
+
+    proposal = root / "proposal.json"
+    ledger = root / "docs/prd/changes.json"
+    requirement = dict(text="Exact totals", checks=["acceptance"])
+    delta = dict(id="C1", base=0, reason="Prevent rounding", add={"R1": requirement}, modify={}, remove=[])
+    proposal.write_text(json.dumps(delta))
+    assert json.loads(specs("preview", proposal))["coverage"]["R1"] == ["A", "B", "C"]
+    assert not ledger.exists()
+    specs("archive", proposal)
+    saved = ledger.read_bytes()
+    assert "stale" in specs("archive", proposal, ok=False)
+    for change, error in [
+        (dict(add={"R2": requirement}), "Uncovered"),
+        (dict(remove=["R1"]), "unknown requirement"),
+        (dict(modify={"R1": dict(text="New", checks=["missing"])}), "missing required"),
+        (dict(remove=["R1"], modify={"R1": requirement}), "overlapping"),
+    ]:
+        proposal.write_text(json.dumps(dict(dict(delta, id="C2", base=1, add={}), **change)))
+        assert error in specs("archive", proposal, ok=False)
+        assert ledger.read_bytes() == saved
+    proposal.write_text(json.dumps(dict(delta, id="C2", base=1, add={},
+                                        modify={"R1": dict(requirement, text="Exact cents")})))
+    specs("archive", proposal)
+    assert json.loads(specs("show"))["requirements"]["R1"]["text"] == "Exact cents"
+    assert len(json.loads(specs("history"))) == 2
+    assert not json.loads(specs("analyze"))["errors"]
     assert "Transition blocked" in invoke("set", "A", "Done", ok=False)
     for state in ("Review Ready", "Approved", "Committed", "Done"):
         invoke("set", "A", state)

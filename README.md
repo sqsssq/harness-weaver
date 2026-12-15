@@ -61,6 +61,9 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent Loop
 
+Preview a requirement delta with `python3 scripts/specs.py preview proposal.json`.
+Use `analyze` to find missing task links or required checks before implementation.
+
 In a generated project, [opt tasks into scheduling](templates/project/docs/tasks/ENGINE.md).
 Run `python3 scripts/tasks.py next` to find unblocked work, then
 `python3 scripts/agent-loop.py --task EXPORT --run export-01` with your IDs.

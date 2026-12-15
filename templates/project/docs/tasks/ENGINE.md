@@ -1,5 +1,30 @@
 # Task engine
 
+## Requirement changes
+
+Opt in with a proposed JSON change outside the generated history, for example
+in a local proposal file. Start at revision zero. Use the current revision from
+`python3 scripts/specs.py show` for subsequent changes.
+
+```json
+{
+  "id": "C1", "base": 0, "reason": "Make reports portable",
+  "add": {"REQ-01": {"text": "Export the filtered rows as CSV", "checks": ["export"]}},
+  "modify": {}, "remove": []
+}
+```
+
+Modify replaces a requirement with the same shape. Remove lists IDs. Keep the
+PRD narrative and task links aligned. Run `python3 scripts/specs.py preview proposal.json`
+to check the proposed state against managed tasks and configured check names.
+After scope approval use `python3 scripts/specs.py archive proposal.json` to atomically
+record the decision in docs/prd/changes.json. Track this history with the project.
+Use history to inspect decisions and analyze to recheck current coverage.
+Cancelled tasks supply no coverage. Done tasks may retain retired IDs.
+Coverage measures declared links only. Review meaning and implementation separately.
+
+## Task metadata
+
 To opt in, keep exactly one Status section from the task template and add a
 JSON block like this to a Markdown file in docs/tasks. Plain notes are listed
 as unmanaged on stderr. No project tasks are created by initialization.
