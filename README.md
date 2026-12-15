@@ -61,6 +61,10 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent Loop
 
+For medium and high risk tasks, attach a review decision to the latest verification
+packet. High risk requires a different reviewer and archived requirements.
+See [review by risk](templates/project/docs/tasks/ENGINE.md#review-by-risk).
+
 Preview a requirement delta with `python3 scripts/specs.py preview proposal.json`.
 Use `analyze` to find missing task links or required checks before implementation.
 

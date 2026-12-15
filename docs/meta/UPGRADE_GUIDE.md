@@ -64,7 +64,9 @@ python3 scripts/migrate-project.py --target ../legacy --modules loop guides --co
 python3 scripts/migrate-project.py --target ../existing --adopt --modules guides --dry-run
 ```
 
-Use tasks for the Markdown scheduler and its guide. Include loop for task-bound
+Use tasks for the Markdown scheduler, specification history and review tools.
+Upgrade tasks and loop together for risk-based approval. Older reports lack
+evidence hashes and require a fresh run. Include loop for task-bound
 verification. Use loop for the runner, local log ignore rule and check configuration. Use guides
 for context and iteration documentation. Review the preview before replacing
 --dry-run with --apply. Module installs preserve the version marker, policy,

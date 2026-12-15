@@ -21,6 +21,7 @@ HISTORY = dict(zip(
     "0.2.0 0.3.0 0.3.1 0.4.0 0.5.0 0.6.0 0.7.0 0.8.0 0.9.0 1.0.0 1.0.0-rc.1".split(),
     "35b3273 1881ea8 fc8810c 42e2fdf e3f55e9 00afd81 e6ac600 f5a1987 7d4041a 006efb4 1a57ac1".split()))
 FILES = [
+    "scripts/review.py",
     "scripts/specs.py",
     "scripts/tasks.py", "docs/tasks/ENGINE.md",
     "AGENTS.md", ".gitignore", "config/harness.json", "scripts/agent-loop.py",
@@ -34,12 +35,13 @@ HISTORY["1.0.0-rc.3"] = "6f0c869"
 HISTORY["1.0.0-stable"] = "01b7202"
 HISTORY["1.1.0"] = "2ccb8ec"
 MODULES = {
-    "tasks": ["scripts/tasks.py", "scripts/specs.py", "docs/tasks/ENGINE.md"],
+    "tasks": ["scripts/tasks.py", "scripts/specs.py", "scripts/review.py", "docs/tasks/ENGINE.md"],
     "loop": [".gitignore", "config/harness.json", "scripts/agent-loop.py"],
     "guides": ["docs/meta/CONTEXT_GUIDE.md", "docs/meta/ITERATION_LOOP_GUIDE.md"],
 }
 POLICY = {"AGENTS.md", "docs/meta/COMMIT_GUIDE.md"}
 BUNDLE = ROOT / "migration" / "baselines.zip"
+HISTORY["1.5.0"] = "11e820c"
 HISTORY["1.4.0"] = "873fb33"
 HISTORY["1.3.0"] = "7ba81d2"
 HISTORY["1.2.1"] = "a6b40b4"
@@ -386,6 +388,7 @@ def migrate(target, changes, partial):
             write(target / name, after)
         if partial:
             if "tasks" in partial:
+                compile((target / "scripts/review.py").read_bytes(), "review.py", "exec")
                 compile((target / "scripts/specs.py").read_bytes(), "specs.py", "exec")
                 compile((target / "scripts/tasks.py").read_bytes(), "tasks.py", "exec")
             if "loop" in partial:

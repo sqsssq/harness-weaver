@@ -75,13 +75,50 @@ with tempfile.TemporaryDirectory() as tmp:
     assert json.loads(specs("show"))["requirements"]["R1"]["text"] == "Exact cents"
     assert len(json.loads(specs("history"))) == 2
     assert not json.loads(specs("analyze"))["errors"]
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    review_task = root / "docs/tasks/A.md"
+    review_task.write_text(review_task.read_text().replace('"id": "A"', '"id": "A", "risk": "high"'))
+    assert "author" in invoke("--task", "A", "--run", "risk", loop=True, ok=False)
+    assert "REVIEW_READY" in invoke("--task", "A", "--run", "risk", "--author", "Alice", loop=True)
+    invoke("set", "A", "Review Ready")
+    assert "requires" in invoke("set", "A", "Approved", ok=False)
+    cmd = [sys.executable, "scripts/review.py", "packet", "A", "risk"]
+    packet = json.loads(subprocess.check_output(cmd, cwd=root))
+    run = root / ".harness/runs/risk"
+    review = run / "review.json"
+    decision = dict(digest=packet["digest"], reviewer="Bob", decision="accept",
+                    findings=[], acceptance={"R1": "Checked exact cents against acceptance log"})
+    approval = ["set", "A", "Approved", "--review", "risk"]
+    for override in (dict(reviewer=" alice "), dict(digest="wrong"), dict(findings=["rounding"]),
+                     dict(acceptance={}), dict(decision="changes")):
+        review.write_text(json.dumps(dict(decision, **override)))
+        assert "BLOCKED" in invoke(*approval, ok=False)
+    review.write_text(json.dumps(decision))
+    log = run / "1/L2-unit/output.log"
+    old = log.read_bytes()
+    log.write_text("changed")
+    assert "Evidence files changed" in invoke(*approval, ok=False)
+    log.write_bytes(old)
+    drift = root / "changed.txt"
+    drift.write_text("change")
+    assert "stale" in invoke(*approval, ok=False)
+    drift.unlink()
+    invoke(*approval)
     assert "Transition blocked" in invoke("set", "A", "Done", ok=False)
-    for state in ("Review Ready", "Approved", "Committed", "Done"):
+    for state in ("Committed", "Done"):
         invoke("set", "A", state)
     assert json.loads(invoke("next", "--json"))[0]["id"] == "B"
     invoke("set", "B", "Blocked")
     invoke("set", "B", "Ready")
     invoke("set", "C", "Cancelled")
+    create("M", [])
+    medium = root / "docs/tasks/M.md"
+    medium.write_text(medium.read_text().replace('"id": "M"', '"id": "M", "risk": "medium"'))
+    for key in ("M", "B"):
+        invoke("set", key, "In Progress")
+        invoke("set", key, "Review Ready")
+    assert "requires" in invoke("set", "M", "Approved", ok=False)
+    invoke("set", "B", "Approved")
     create("D", ["C"])
     assert "D Ready" in invoke("blocked")
     duplicate = create("B", [], filename="duplicate")

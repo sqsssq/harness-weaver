@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v1.6.0 - 2026-12-15
+
+- Add risk-based review packets, independent findings and requirement-level evidence gates.
+
 ## v1.5.0 - 2026-12-15
 
 - Add versioned requirement deltas, read-only coverage analysis and change history.

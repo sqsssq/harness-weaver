@@ -61,3 +61,40 @@ while Ready or In Progress. Keep the task ID on resume. Check names must match
 project configuration. Required project checks take precedence. Only request
 review after inspecting evidence. A task file without verification can be scheduled
 but cannot start a task-bound run.
+
+## Review by risk
+
+Choose risk before implementation. Low or omitted risk preserves the existing
+manual approval flow for routine edits. Medium (product behavior) requires a
+review file covering every requirement. High (permissions, data loss, migrations)
+also requires archived requirements and an independent reviewer. Assign a human
+or separate agent to inspect the patch, run logs, manual behavior and regressions.
+Never generate an acceptance on behalf of that reviewer. Identifiers are declared
+locally and cannot authenticate people. Human authorization remains separate.
+
+Use the tasks and loop modules together in a Git root. Keep .harness/runs/ ignored.
+Pass the same author when resuming. After successful verification generate the
+packet and give the reviewer access to the matching workspace and local evidence.
+
+```bash
+python3 scripts/agent-loop.py --task EXPORT --run export-01 --author implementer
+python3 scripts/tasks.py set EXPORT "Review Ready"
+python3 scripts/review.py packet EXPORT export-01
+```
+
+The reviewer records a private .harness/runs/export-01/review.json containing
+the packet digest, reviewer identifier, decision (accept or changes), findings
+(list open issues) and acceptance (object mapping each requirement ID to a
+nonempty observation). Example of a request for changes:
+
+```json
+{"digest":"digest-from-packet","reviewer":"qa","decision":"changes",
+ "findings":["Missing final row"],"acceptance":{"REQ-01":"Expected 10 rows but observed 9"}}
+```
+
+For changes, return to In Progress, repair and use a new run ID. Require fresh
+review after edits. For acceptance check the packet with
+`python3 scripts/review.py check EXPORT export-01`. Only after human approval
+record `python3 scripts/tasks.py set EXPORT Approved --review export-01`.
+The validation binds the latest round, Git-visible content, raw evidence hashes
+and review observations. Keep ignored inputs under separate manual review.

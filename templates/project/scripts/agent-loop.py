@@ -272,6 +272,7 @@ def main():
     mode.add_argument("--resume", help="inspect the last round without running checks")
     mode.add_argument("--retrospective", action="store_true", help="summarize recurring failures")
     parser.add_argument("--next-action", default="", help="short handoff note for this round")
+    parser.add_argument("--author", help="implementer identifier for independent review")
     binding = parser.add_mutually_exclusive_group()
     binding.add_argument("--contract", type=Path, help="JSON with required and optional check names")
     binding.add_argument("--task", help="use a managed Markdown task's verification contract")
@@ -292,6 +293,10 @@ def main():
         if not args.resume and not tasks.eligible(task):
             raise ValueError("Task blocked or not ready")
         config["task"] = args.task
+        if args.author and args.author.strip():
+            config["author"] = args.author.strip()
+        if task.get("risk") == "high" and not config.get("author"):
+            raise ValueError("High risk requires --author")
     if args.contract or args.task:
         contract = task["verification"] if args.task else json.loads(args.contract.read_text())
         validate_contract(contract)
@@ -335,6 +340,17 @@ def main():
     report = dict(config=config, results=results, raw_workspace=after,
                   workspace=workspace(ignore_status=True) if after else None,
                   next_action=args.next_action, **summary)
+    if args.task:
+        report["artifacts"] = {}
+        for path in sorted(folder.rglob("*")):
+            if path.is_symlink():
+                raise ValueError("Linked evidence")
+            if path.is_file():
+                digest = hashlib.sha256()
+                with path.open("rb") as stream:
+                    for block in iter(lambda: stream.read(65536), b""):
+                        digest.update(block)
+                report["artifacts"][str(path.relative_to(folder))] = digest.hexdigest()
     pending = folder / "report.tmp"
     pending.write_text(json.dumps(report, indent=2) + "\n")
     pending.replace(folder / "report.json")

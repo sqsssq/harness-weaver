@@ -45,7 +45,7 @@ def load():
         meta.setdefault("depends_on", [])
         meta.setdefault("requirements", [])
         if (meta["priority"] not in ("high", "medium", "low") or not ids(meta["depends_on"])
-                or not ids(meta["requirements"]) or meta.get("risk", "medium") not in ("low", "medium", "high")):
+                or not ids(meta["requirements"]) or meta.get("risk", "low") not in ("low", "medium", "high")):
             raise ValueError(f"Invalid priority, risk or dependencies in {key}")
         if "verification" in meta:
             contract = meta["verification"]
@@ -116,12 +116,20 @@ def main():
     parser.add_argument("command", choices=["status", "ready", "next", "blocked", "set"])
     parser.add_argument("args", nargs="*")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--review", help="verified run ID for approval")
     args = parser.parse_args()
     tasks = load()
     if args.command == "set":
         if len(args.args) != 2 or args.args[0] not in tasks:
             parser.error("set ID 'Status'")
-        update(tasks[args.args[0]], args.args[1])
+        selected = tasks[args.args[0]]
+        if args.args[1] == "Approved" and (selected.get("risk") in ("medium", "high") or args.review):
+            if not args.review:
+                raise ValueError("Approval requires --review RUN")
+            sys.dont_write_bytecode = True
+            import review
+            review.validate(selected, args.review)
+        update(selected, args.args[1])
         tasks = load()
     elif args.args:
         parser.error("Unexpected arguments")
@@ -147,5 +155,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
         sys.exit(f"BLOCKED {error}")

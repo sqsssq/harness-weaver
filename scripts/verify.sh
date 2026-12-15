@@ -54,6 +54,7 @@ echo "=========================="
 echo "Mode: $mode"
 
 project_required_files=(
+  "scripts/review.py"
   "scripts/specs.py"
   "scripts/tasks.py"
   "docs/tasks/ENGINE.md"
@@ -124,6 +125,7 @@ if [[ "$mode" == "template" ]]; then
     "scripts/test-migration.py"
     "scripts/test-loop.py"
     "scripts/test-tasks.py"
+    "docs/harness/REFERENCES.md"
     "templates/project/.harnessweaver-manifest.json"
     "skills/harness-weaver/SKILL.md"
   )

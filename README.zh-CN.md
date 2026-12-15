@@ -68,6 +68,10 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent 验证循环
 
+中高风险任务需要逐条验收并核对最新验证证据。高风险任务还需要已归档的需求和独立审查者。
+详见[风险分级与审查流程](templates/project/docs/tasks/ENGINE.md#review-by-risk)。
+本地署名无法验证真实身份，最终批准仍由人决定。
+
 在生成项目中，用 `python3 scripts/specs.py preview proposal.json` 预览增量需求，
 用 `analyze` 检查任务覆盖与必需验证项。变更获批后再用 `archive` 归档。
 
