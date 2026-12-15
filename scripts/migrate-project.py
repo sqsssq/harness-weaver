@@ -37,6 +37,7 @@ MODULES = {
 }
 POLICY = {"AGENTS.md", "docs/meta/COMMIT_GUIDE.md"}
 BUNDLE = ROOT / "migration" / "baselines.zip"
+HISTORY["1.2.1"] = "a6b40b4"
 HISTORY["1.2.0"] = "dc5f16d"
 
 

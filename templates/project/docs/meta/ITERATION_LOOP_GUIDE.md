@@ -33,6 +33,19 @@ Unconfigured levels are SKIPPED. An empty check list blocks project verification
 For a single CI run use `python3 scripts/agent-loop.py`. Standard scaffolds also
 support `bash scripts/verify.sh --project`. Custom verification scripts keep their original interface.
 
+## Acceptance contracts
+
+Set verification in the project config or pass --contract with a JSON file containing
+`{"required":["unit","acceptance"],"optional":["visual"]}`. Use the same file on
+resume. Missing required names block review. Required project names take precedence.
+Only explicitly optional checks can fail without blocking. Inspect their results.
+
+For pytest or Vitest configure the JUnit reporter to write suite.xml in the fresh
+HW_EVIDENCE_DIR and set `"junit":"suite.xml"` on that check. A wrapper may read
+the environment variable. No shell expansion occurs in argv. Invalid, empty,
+skipped or shrinking suites block required checks. Progress uses failing case IDs
+and counts when available, falling back to check names for other commands.
+
 ## Execute
 
 1. Map each acceptance criterion to a command or manual observation. Confirm scope,

@@ -21,10 +21,10 @@ def check(name, code, **kwargs):
     return dict(name=name, level="L2", argv=[sys.executable, "-B", "-c", code], **kwargs)
 
 
-def expect(run, status, code):
+def expect(run, status, code, *extra):
     cmd = ([sys.executable, "scripts/agent-loop.py", "--run", run] if run else
            ["bash", "scripts/verify.sh", "--project"])
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+    result = subprocess.run(cmd + list(extra), capture_output=True, text=True, timeout=15)
     output = result.stdout + result.stderr
     if result.returncode != code or status not in output.splitlines()[-1]:
         raise AssertionError((cmd, status, result.returncode, output))
@@ -105,6 +105,38 @@ expect(None, "BLOCKED", 2)
 configure(check("drift", "open('edited.txt', 'w').close()"))
 expect("drift", "BLOCKED", 2)
 assert "workspace changed" in Path(".harness/runs/drift/1/report.json").read_text()
+configure(unit, verification={"required": ["sum", "acceptance"]})
+expect("missing-acceptance", "BLOCKED", 2)
+configure(unit, bad)
+Path("contract.json").write_text(json.dumps(dict(required=["sum"], optional=["broken"])))
+expect("advisory", "REVIEW_READY", 0, "--contract", "contract.json")
+configure(unit, bad, verification=dict(required=["broken"]))
+expect("mandatory", "RETRY", 1, "--contract", "contract.json")
+configure(check("suite", """import os, pathlib
+pathlib.Path(os.environ['HW_EVIDENCE_DIR'], 'suite.xml').write_bytes(pathlib.Path('suite-input').read_bytes())
+""", junit="suite.xml"))
+
+
+def suite(failing, count=12):
+    cases = [f'<testcase name="test{i}">' + ('<failure/>' if i < failing else '') +
+             '</testcase>' for i in range(count)]
+    Path("suite-input").write_text("<testsuite>" + "".join(cases) + "</testsuite>")
+
+
+for attempt, failed in enumerate((12, 4, 1, 0), 1):
+    suite(failed)
+    expect("progress", "RETRY" if failed else "REVIEW_READY", int(bool(failed)))
+    result = json.loads(Path(f".harness/runs/progress/{attempt}/report.json").read_text())
+    assert len(result["failed_cases"]) == failed
+    if attempt == 2:
+        assert len(result["resolved"]) == 8
+suite(2)
+expect("shrink", "RETRY", 1)
+suite(0, 1)
+expect("shrink", "BLOCKED", 2)
+for index, xml in enumerate(("<broken", "<testsuite/>", '<testsuite><testcase name="a"><skipped/></testcase></testsuite>')):
+    Path("suite-input").write_text(xml)
+    expect(f"badxml{index}", "BLOCKED", 2)
 configure(check("guard", "open('unexpected', 'w').close()"))
 Path("docs/invalid.md").write_text("TODO: unresolved\n")
 expect(None, "FAIL", 2)

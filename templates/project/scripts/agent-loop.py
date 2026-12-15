@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / ".harness/runs"
@@ -17,7 +18,7 @@ LIMITS = {"max_iterations", "max_repeated_failures", "max_no_progress", "timeout
 
 def load_config():
     config = json.loads((ROOT / "config/harness.json").read_text())
-    if not isinstance(config, dict) or set(config) - {"structure_argv"} != LIMITS | {"checks"}:
+    if not isinstance(config, dict) or set(config) - {"structure_argv", "verification"} != LIMITS | {"checks"}:
         raise ValueError("Expected checks and all loop limits")
     command = config.get("structure_argv")
     if command is not None and (not isinstance(command, list) or not command
@@ -30,7 +31,7 @@ def load_config():
         raise ValueError("checks must be an array")
     names = set()
     for check in config["checks"]:
-        if not isinstance(check, dict) or set(check) - {"name", "level", "argv", "evidence"}:
+        if not isinstance(check, dict) or set(check) - {"name", "level", "argv", "evidence", "junit"}:
             raise ValueError("Invalid check fields")
         name = check.get("name")
         argv = check.get("argv")
@@ -42,13 +43,51 @@ def load_config():
         if not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a for a in argv):
             raise ValueError(f"Invalid argv for {name}")
         files = check.get("evidence", [])
+        if "junit" in check and isinstance(files, list):
+            files = files + [check["junit"]]
         if not isinstance(files, list) or any(not isinstance(f, str) or not re.fullmatch(
                 r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", f) for f in files):
             raise ValueError(f"Expected simple evidence filenames for {name}")
     return config
 
 
-def run_check(folder, timeout, level, name, argv, evidence=()):
+def validate_contract(contract):
+    if not isinstance(contract, dict) or set(contract) - {"required", "optional"}:
+        raise ValueError("Invalid verification contract")
+    seen = set()
+    for key in ("required", "optional"):
+        names = contract.get(key, [])
+        if not isinstance(names, list) or (key == "required" and not names):
+            raise ValueError("Contract needs a nonempty required list")
+        for name in names:
+            if not isinstance(name, str) or not name.strip() or name in seen:
+                raise ValueError("Invalid or duplicate contract check")
+            seen.add(name)
+
+
+def junit_results(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 16_000_000:
+        raise ValueError("Missing or oversized JUnit report")
+    xml = path.read_bytes()
+    if b"<!DOCTYPE" in xml.upper() or b"\0" in xml:
+        raise ValueError("Expected UTF-8 JUnit without a DTD")
+    root = ET.fromstring(xml)
+    if root.tag not in ("testsuite", "testsuites"):
+        raise ValueError("Invalid JUnit root")
+    cases = list(root.iter("testcase"))
+    if not cases or any(not case.get("name") for case in cases):
+        raise ValueError("JUnit report needs named test cases")
+    failed = sorted(case.get("classname", "") + "/" + case.get("name") for case in cases
+                    if case.find("failure") is not None or case.find("error") is not None)
+    skipped = sum(case.find("skipped") is not None for case in cases)
+    if not failed and (root.find(".//failure") is not None or root.find(".//error") is not None
+                       or any(int(s.get(k, 0)) for s in root.iter() if s.tag in ("testsuite", "testsuites")
+                              for k in ("errors", "failures"))):
+        raise ValueError("JUnit reports failures without case details")
+    return dict(total=len(cases), skipped=skipped, failed=failed)
+
+
+def run_check(folder, timeout, level, name, argv, evidence=(), junit=None):
     work = folder / f"{level}-{name}"
     work.mkdir()
     result = dict(level=level, name=name, argv=argv, evidence=evidence, status="BLOCKED")
@@ -68,6 +107,18 @@ def run_check(folder, timeout, level, name, argv, evidence=()):
             return result
     missing = [f for f in evidence if f == "output.log" or (work / f).is_symlink()
                or not (work / f).is_file() or not (work / f).stat().st_size]
+    if junit:
+        try:
+            result["junit"] = junit_results(work / junit)
+        except (OSError, ValueError, ET.ParseError) as error:
+            result["reason"] = str(error)
+            return result
+        if result["junit"]["failed"]:
+            result.update(status="FAIL", reason=f"{len(result['junit']['failed'])} failing cases")
+            return result
+        if result["junit"]["skipped"]:
+            result["reason"] = "JUnit contains skipped cases"
+            return result
     if proc.returncode:
         result.update(status="FAIL", reason=f"exit {proc.returncode}")
     elif missing:
@@ -92,15 +143,33 @@ def verify(folder, config):
             results.append(run_check(folder, timeout, **check))
     if not config["checks"]:
         results.append(dict(level="project", status="BLOCKED", reason="no project checks configured"))
+    contract = config.get("verification", {})
+    for item in results:
+        if item["level"] != "L0" and item.get("name") in contract.get("optional", []):
+            item["optional"] = True
+    configured = {c["name"] for c in config["checks"]}
+    for key in ("required", "optional"):
+        for name in contract.get(key, []):
+            if name not in configured:
+                results.append(dict(level="contract", name=name, reason="unconfigured",
+                                    status="BLOCKED" if key == "required" else "SKIPPED"))
     return results
 
 
 def decide(results, history, config):
+    results = [r for r in results if not r.get("optional")]
     failures = sorted(r["name"] for r in results if r["status"] == "FAIL")
+    cases = sorted(r["name"] + ":" + case for r in results if r["status"] == "FAIL"
+                   for case in (r.get("junit", {}).get("failed") or ["*"]))
     previous = history[-1] if history else {}
-    repeated = previous.get("repeated", 0) + 1 if failures == previous.get("failures") else 1
-    best = previous.get("best", len(failures) + 1)
-    stalled = previous.get("stalled", 0) + 1 if len(failures) >= best else 0
+    totals = {r["name"]: r["junit"]["total"] for r in results if "junit" in r}
+    reduced = [name for name, count in totals.items() if count < previous.get("totals", {}).get(name, 0)]
+    if reduced:
+        results.append(dict(status="BLOCKED"))
+    prior = previous.get("failed_cases", [])
+    repeated = previous.get("repeated", 0) + 1 if cases == prior else 1
+    best = previous.get("best", len(cases) + 1)
+    stalled = previous.get("stalled", 0) + 1 if len(cases) >= best else 0
     if any(r["status"] == "BLOCKED" for r in results):
         decision = "BLOCKED"
     elif not failures:
@@ -113,8 +182,9 @@ def decide(results, history, config):
         decision = "NO_PROGRESS"
     else:
         decision = "RETRY"
-    return dict(decision=decision, failures=failures, repeated=repeated,
-                best=min(best, len(failures)), stalled=stalled)
+    return dict(decision=decision, failures=failures, repeated=repeated, totals=totals, reduced=reduced,
+                best=min(best, len(cases)), stalled=stalled, failed_cases=cases,
+                resolved=sorted(set(prior) - set(cases)), introduced=sorted(set(cases) - set(prior)))
 
 
 def workspace(ignore_status=False):
@@ -203,10 +273,20 @@ def main():
     mode.add_argument("--resume", help="inspect the last round without running checks")
     mode.add_argument("--retrospective", action="store_true", help="summarize recurring failures")
     parser.add_argument("--next-action", default="", help="short handoff note for this round")
+    parser.add_argument("--contract", type=Path, help="JSON with required and optional check names")
     args = parser.parse_args()
     if args.retrospective:
         return retrospective()
     config = load_config()
+    if "verification" in config:
+        validate_contract(config["verification"])
+    if args.contract:
+        contract = json.loads(args.contract.read_text())
+        validate_contract(contract)
+        defaults = config.get("verification", {})
+        required = set(defaults.get("required", [])) | set(contract["required"])
+        optional = set(defaults.get("optional", [])) | set(contract.get("optional", []))
+        config["verification"] = dict(required=sorted(required), optional=sorted(optional - required))
     identifier = args.run if args.run is not None else args.resume
     if identifier is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", identifier):
         raise ValueError("Invalid run ID")
@@ -236,6 +316,8 @@ def main():
         results.append(dict(level="workspace", status="BLOCKED",
                             reason="workspace changed during verification"))
     summary = decide(results, history, config)
+    if summary["reduced"]:
+        results.append(dict(level="contract", status="BLOCKED", reason="JUnit case count decreased", checks=summary["reduced"]))
     if args.run is None and summary["failures"] and summary["decision"] != "BLOCKED":
         summary["decision"] = "FAIL"
     report = dict(config=config, results=results, raw_workspace=after,
@@ -245,7 +327,9 @@ def main():
     pending.write_text(json.dumps(report, indent=2) + "\n")
     pending.replace(folder / "report.json")
     for r in results:
-        print(r["level"], r.get("name", ""), r["status"], r.get("reason", ""))
+        print(r["level"], r.get("name", ""), r["status"], r.get("reason", ""), "optional" if r.get("optional") else "")
+    if summary["failed_cases"] or summary["resolved"]:
+        print("Failures", len(summary["failed_cases"]), "resolved", len(summary["resolved"]), "new", len(summary["introduced"]))
     print(summary["decision"])
     return {"REVIEW_READY": 0, "RETRY": 1}.get(summary["decision"], 2)
 
