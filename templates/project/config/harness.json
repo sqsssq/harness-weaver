@@ -1,0 +1,7 @@
+{
+  "max_iterations": 8,
+  "max_repeated_failures": 3,
+  "max_no_progress": 2,
+  "timeout_seconds": 300,
+  "checks": []
+}

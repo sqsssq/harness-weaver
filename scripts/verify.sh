@@ -12,9 +12,10 @@ fi
 
 usage() {
   cat <<'EOF'
-Usage: bash scripts/verify.sh [--template|--instance|--strict-instance]
+Usage: bash scripts/verify.sh [--template|--instance|--strict-instance|--project]
 
 Modes:
+  --project           Run strict readiness and configured project checks (Python 3.9+).
   --template          Verify the HarnessWeaver source repository and project scaffold.
   --instance          Verify a generated project. Placeholder tokens fail.
   --strict-instance   Verify an implementation-ready project. Placeholders and TODO markers fail.
@@ -23,11 +24,19 @@ Default: detect template or generated-project mode from the repository structure
 EOF
 }
 
+if (( $# > 1 )); then usage; exit 1; fi
 for arg in "$@"; do
   case "$arg" in
     --template) mode="template" ;;
     --instance) mode="instance" ;;
     --strict-instance) mode="strict-instance" ;;
+    --project)
+      if [[ "$mode" == template ]]; then
+        echo "Run --project in a generated project." >&2
+        exit 1
+      fi
+      exec python3 scripts/agent-loop.py
+      ;;
     -h|--help)
       usage
       exit 0
@@ -45,6 +54,9 @@ echo "=========================="
 echo "Mode: $mode"
 
 project_required_files=(
+  "config/harness.json"
+  "scripts/agent-loop.py"
+  "docs/meta/ITERATION_LOOP_GUIDE.md"
   "AGENTS.md"
   ".gitignore"
   ".harnessweaver-version"
@@ -102,6 +114,7 @@ if [[ "$mode" == "template" ]]; then
     "scripts/init-project.sh"
     "scripts/verify.sh"
     "scripts/test-template.sh"
+    "scripts/test-loop.py"
     "skills/harness-weaver/SKILL.md"
   )
   for file in "${source_required_files[@]}"; do

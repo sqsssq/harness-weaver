@@ -8,6 +8,12 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.3.0 - 2026-12-15
+
+- Added bounded agent repair rounds with local reports, per-check logs and human review.
+- Added opt-in project verification with configurable commands, timeouts and evidence requirements.
+- Kept initialization and structural checks independent of Python and application tooling.
+
 ## v0.2.0 - 2026-09-02
 
 ### Added

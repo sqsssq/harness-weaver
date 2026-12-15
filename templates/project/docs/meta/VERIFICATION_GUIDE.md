@@ -4,7 +4,9 @@ Use this guide before handoff for documentation, setup, and product tasks.
 
 ## Preferred Command
 
-Run:
+For implementation follow `docs/meta/ITERATION_LOOP_GUIDE.md`. Use
+`bash scripts/verify.sh --project` for a single project verification.
+For structure only run:
 
 ```bash
 bash scripts/verify.sh

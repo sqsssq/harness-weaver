@@ -39,9 +39,17 @@ Describe feedforward rules or feedback sensors affected by this task. If none, w
 - Concrete, checkable result
 - Concrete, checkable result
 
+## Required Evidence
+
+Map each acceptance criterion to a check, artifact or manual observation.
+
+## Stop Conditions
+
+Record task-specific limits, scope boundaries and decisions requiring human review.
+
 ## Verification Method
 
-- `bash scripts/verify.sh` if available
+- `bash scripts/verify.sh --project` for configured product checks
 - fallback commands if needed
 - manual checks if needed
 
@@ -49,6 +57,6 @@ Describe feedforward rules or feedback sensors affected by this task. If none, w
 
 - Implementation matches scope
 - Acceptance criteria are satisfied
-- Verification has been run or clearly documented
+- Required checks passed and evidence was reviewed
 - Domain-specific quality rules are satisfied or exceptions are documented
 - Handoff summary is provided

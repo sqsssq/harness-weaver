@@ -20,6 +20,9 @@ This project uses a PRD-first, task-based AI-assisted development workflow.
 
 ## Verification
 
+Configure trusted checks in `config/harness.json` and follow `docs/meta/ITERATION_LOOP_GUIDE.md`.
+Run `bash scripts/verify.sh --project` for product checks. The following commands check setup only.
+
 ```bash
 bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance

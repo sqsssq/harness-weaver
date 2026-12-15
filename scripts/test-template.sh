@@ -88,4 +88,5 @@ if [[ -e "$marker" ]]; then
   exit 1
 fi
 
+python3 "$repo_root/scripts/test-loop.py" "$target"
 echo "HarnessWeaver template regression tests passed."

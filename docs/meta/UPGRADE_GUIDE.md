@@ -38,6 +38,13 @@ bash scripts/verify.sh --strict-instance
 
 ## Common Upgrade Cases
 
+### Add the v0.3.0 loop
+
+Merge the source verifier and the generated scaffold's scripts/agent-loop.py,
+config/harness.json, loop guide, task workflow and AGENTS instructions together.
+Ignore /.harness/runs/ in Git. Preserve local checks and configure trusted commands
+before running project verification. Update the scaffold version after verification.
+
 ### Add Config-Based Initialization
 
 Copy:

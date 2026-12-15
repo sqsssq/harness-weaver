@@ -66,6 +66,13 @@ bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance
 ```
 
+## Agent 验证循环
+
+在生成项目的 `config/harness.json` 配置可信的测试命令。项目验证需要 macOS 或 Linux 和 Python 3.9+。
+CI 单次验证使用 `bash scripts/verify.sh --project`。Agent 每次修复后使用同一个编号运行
+`python3 scripts/agent-loop.py --run fix-01`，根据结果继续修复或交给人工审查。
+未配置测试时会阻止项目验证通过。详见[循环指南](templates/project/docs/meta/ITERATION_LOOP_GUIDE.md)。
+
 ## 如何使用
 
 1. Clone 或下载 HarnessWeaver。

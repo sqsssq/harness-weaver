@@ -20,7 +20,7 @@ Do not treat this project as a generic app. Read `docs/domain/PROJECT_RULES.md` 
 Idea / PRD
 -> Task breakdown
 -> Implement one small task
--> Run verification
+-> Run project checks and repair within the loop limits
 -> Review diff
 -> Human handoff
 -> Human approval
@@ -34,6 +34,7 @@ Idea / PRD
 | User gives a vague product idea | `docs/meta/PRD_GENERATOR.md` |
 | User asks to split PRD into tasks | `docs/meta/TASK_BREAKDOWN_GUIDE.md` |
 | User asks to implement a task | `docs/meta/TASK_EXECUTION_GUIDE.md` |
+| Verify and repair a product change | `docs/meta/ITERATION_LOOP_GUIDE.md` |
 | User changes or expands scope | `docs/meta/CHANGE_REQUEST_GUIDE.md` |
 | User asks to verify implementation | `docs/meta/VERIFICATION_GUIDE.md` |
 | User asks to review changed diff | `docs/meta/DIFF_REVIEW_GUIDE.md` |
@@ -82,7 +83,8 @@ Before implementing a task, the agent must:
 
 ## Verification
 
-Prefer using:
+For product changes follow `docs/meta/ITERATION_LOOP_GUIDE.md` with one run ID per task attempt.
+For structure only use:
 
 ```bash
 bash scripts/verify.sh

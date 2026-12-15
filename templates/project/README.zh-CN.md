@@ -20,6 +20,9 @@
 
 ## 验证
 
+在 `config/harness.json` 中配置可信命令，按 `docs/meta/ITERATION_LOOP_GUIDE.md` 执行验证循环。
+使用 `bash scripts/verify.sh --project` 验证产品功能。以下命令仅检查项目初始化情况。
+
 ```bash
 bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance

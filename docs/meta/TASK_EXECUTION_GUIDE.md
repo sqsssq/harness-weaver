@@ -41,7 +41,7 @@ Do not:
 
 After implementation:
 
-1. Run verification.
+1. For product work follow the generated project's iteration loop guide. Repair and recheck within scope until review ready or stopped. For documentation verify references and content.
 2. Review the diff.
 3. Update the task file if appropriate.
 4. Provide human handoff.

@@ -4,3 +4,4 @@ init-project.env
 # Local environment and scratch files.
 .env
 .DS_Store
+/.harness/runs/

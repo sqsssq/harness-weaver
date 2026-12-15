@@ -59,6 +59,13 @@ bash scripts/verify.sh --instance
 bash scripts/verify.sh --strict-instance
 ```
 
+## Agent Loop
+
+After initialization, configure trusted test commands in `config/harness.json` in the generated project.
+Use `bash scripts/verify.sh --project` for CI or `python3 scripts/agent-loop.py --run fix-01`
+after each agent edit with the same run ID. Python 3.9+ on macOS or Linux is required for these checks.
+Empty checks block product sign-off. See the [loop guide](templates/project/docs/meta/ITERATION_LOOP_GUIDE.md).
+
 ## How To Use
 
 1. Clone or download HarnessWeaver.
