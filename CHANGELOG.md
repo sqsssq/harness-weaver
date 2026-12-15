@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v1.0.0 - 2026-12-15
+
+- Established the generated project workflow and recorded release scope and compatibility in docs/harness/evaluation.md.
+
 ## v0.9.0 - 2026-12-15
 
 - Detect workspace drift during named rounds and document compatibility and recovery in both languages.

@@ -6,4 +6,4 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 ## Unreleased
 
-- Project initialized from HarnessWeaver template version 0.2.0.
+- Project initialized. See `.harnessweaver-version` for the current scaffold version.

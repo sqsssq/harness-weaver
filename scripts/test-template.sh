@@ -44,6 +44,7 @@ bash "$repo_root/scripts/init-project.sh" \
   grep -Fq 'docs/meta/ITERATION_LOOP_GUIDE.md' AGENTS.md
   grep -Fq '## Verification Integrity' AGENTS.md
   grep -Fq '## Definition of Done' AGENTS.md
+  grep -Fq '.harnessweaver-version' CHANGELOG.md
   bash scripts/init-project.sh --config config/init-project.example.env --dry-run
 )
 

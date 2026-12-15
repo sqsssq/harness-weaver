@@ -21,3 +21,16 @@ supports an older Python. Record runtime versions alongside results.
 These checks establish command integration and evidence capture for selected
 library cases. They do not measure developer productivity, unattended recovery,
 visual quality or full upstream suite compatibility.
+
+## 1.0 readiness review
+
+The supported workflow covers empty-target generation, local verification, bounded
+agent repairs, read-only checkpoint inspection and human-reviewed changes. The
+upgrade comparison is advisory. Preserve project-owned content during manual merges.
+Use Python 3.9+ on macOS or Linux for the optional runner. Run the template suite
+before publishing and check both jobs on the release commit.
+
+Recovery reads completed reports. It cannot restore lost files or resume a running
+process. Git comparisons exclude ignored files and do not prove environment parity.
+Recurring failures require human diagnosis. The skill validator checks metadata,
+not live trigger accuracy. Long-duration production use remains unmeasured.
