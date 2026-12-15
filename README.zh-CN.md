@@ -68,6 +68,8 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent 验证循环
 
+参见[工程参考资料](docs/harness/REFERENCES.md)，了解各项设计的来源与适用范围。
+
 深度定制项目可以预览 `python3 scripts/migrate-project.py --target ../my-project --modules loop guides`。
 模块接入保留项目版本和原验证脚本。无版本项目可加 `--adopt`，完整升级可加 `--preserve-policy` 保留原有代理和提交规则。
 确认原脚本参数后，可通过 `--connect-verifier default` 将原验证入口接入新配置，随后单独运行 `python3 scripts/agent-loop.py`。

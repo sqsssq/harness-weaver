@@ -95,6 +95,8 @@ def exercise(tmp, ref):
         assert "repair within the loop limits" in rules.read_text()
         assert "local.db\n/.harness/runs/" in ignore.read_text()
     saved = Path(result.split("BACKUP ")[1].splitlines()[0])
+    manifest = json.loads((target / ".harnessweaver-manifest.json").read_text())
+    assert manifest["modules"]["loop"] == manifest["scaffold_version"] == (ROOT / "VERSION").read_text().strip()
     assert saved.stat().st_mode & 0o777 == 0o600
     assert "NO CHANGES" in migrate("--apply")
     assert "Offline only" in rules.read_text() and "Verification Integrity" in rules.read_text()
@@ -155,6 +157,12 @@ def adoption(tmp):
         os.close(fd)
     assert tree(target) == before
     output = migrate("--adopt", "--modules", "guides", "--apply")
+    manifest = target / ".harnessweaver-manifest.json"
+    assert set(json.loads(manifest.read_text())["modules"]) == {"guides"}
+    second = migrate("--adopt", "--modules", "loop", "--apply")
+    assert set(json.loads(manifest.read_text())["modules"]) == {"loop", "guides"}
+    rollback(second)
+    assert set(json.loads(manifest.read_text())["modules"]) == {"guides"}
     assert not (target / "scripts").exists()
     rollback(output)
     assert not (target / "docs").exists()
@@ -198,7 +206,7 @@ with tempfile.TemporaryDirectory() as folder:
     adoption(Path(folder))
 
 
-for revision in ("35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
+for revision in ("dc5f16d", "35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
                  "e6ac600", "f5a1987", "7d4041a", "006efb4", "1a57ac1", "33923f4", "6f0c869", "01b7202", "2ccb8ec"):
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder), revision)

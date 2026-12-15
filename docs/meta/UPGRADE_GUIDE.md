@@ -51,6 +51,10 @@ product acceptance. Old run reports may lack comparable workspace fingerprints.
 
 ## Selective migration and adoption
 
+Keep .harnessweaver-manifest.json with the project. It records scaffold and module
+versions, policy handling, verification ownership and the last operation. Later
+upgrades use module-specific baselines. Rollback restores the prior manifest.
+
 Both original v0.1.0 initialization files must match the bundled fingerprints for
 automatic legacy detection. Such projects default to both modules. Unrecognized
 unversioned projects need --adopt. Unknown explicit versions require manual review.

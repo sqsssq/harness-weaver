@@ -61,6 +61,8 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent Loop
 
+See [engineering references](docs/harness/REFERENCES.md) for the design sources and scope.
+
 For customized projects preview `python3 scripts/migrate-project.py --target ../my-project --modules loop guides`.
 Use `--adopt` for unversioned projects or `--preserve-policy` for full upgrades
 that should retain local agent and commit rules. See the [module guide](docs/meta/UPGRADE_GUIDE.md#selective-migration-and-adoption).

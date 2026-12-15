@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v1.2.1 - 2026-12-15
+
+- Record module versions and migration state with rollback support.
+
 ## v1.2.0 - 2026-12-15
 
 - Detect legacy scaffolds and support policy-preserving upgrades, selective modules and adoption with existing verification.

@@ -16,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "templates/project"
 VERSION = ".harnessweaver-version"
+MANIFEST = ".harnessweaver-manifest.json"
 HISTORY = dict(zip(
     "0.2.0 0.3.0 0.3.1 0.4.0 0.5.0 0.6.0 0.7.0 0.8.0 0.9.0 1.0.0 1.0.0-rc.1".split(),
     "35b3273 1881ea8 fc8810c 42e2fdf e3f55e9 00afd81 e6ac600 f5a1987 7d4041a 006efb4 1a57ac1".split()))
@@ -36,6 +37,7 @@ MODULES = {
 }
 POLICY = {"AGENTS.md", "docs/meta/COMMIT_GUIDE.md"}
 BUNDLE = ROOT / "migration" / "baselines.zip"
+HISTORY["1.2.0"] = "dc5f16d"
 
 
 def snapshot(path):
@@ -195,14 +197,51 @@ def identify(target):
     return None
 
 
-def module_plan(target, version, selected, command):
+def migration_state(target, version):
+    entry = snapshot(target / MANIFEST)
+    data = json.loads(content(entry)) if entry else dict(schema=1, scaffold_version=version, modules={})
+    if (not isinstance(data, dict) or data.get("schema") != 1
+            or data.get("scaffold_version") != version or not isinstance(data.get("modules"), dict)
+            or set(data["modules"]) - MODULES.keys()):
+        raise ValueError("Inconsistent module manifest")
+    verifier = snapshot(target / "scripts/verify.sh")
+    old = dict(historical(version, verifier)) if version in HISTORY else {}
+    for module, release in data["modules"].items():
+        if release == version:
+            continue
+        if release == (ROOT / "VERSION").read_text().strip():
+            baseline = {name: (BASE / name).read_bytes() for name in MODULES[module]}
+        else:
+            baseline = dict(historical(release, verifier))
+        for name in MODULES[module]:
+            if name not in (".gitignore", "config/harness.json"):
+                old[name] = baseline[name]
+    return data, old
+
+
+def record(target, data, modules, preserve, changes):
+    release = (ROOT / "VERSION").read_text().strip()
+    before = snapshot(target / MANIFEST)
+    if before and not changes and all(data["modules"].get(m) == release for m in modules or MODULES):
+        return
+    data["modules"].update(dict.fromkeys(modules or MODULES, release))
+    if not modules:
+        data["scaffold_version"] = release
+    data.update(last_operation="selective" if modules else "upgrade",
+                policy="preserved" if preserve or modules else "merged",
+                verification="project" if modules else "template")
+    encoded = (json.dumps(data, indent=2) + "\n").encode()
+    print("TRACK", MANIFEST, data["modules"])
+    changes[MANIFEST] = [before, [base64.b64encode(encoded).decode(), before[1] if before else 0o644]]
+
+
+def module_plan(target, version, selected, command, old):
     print("Detected", version or "unversioned", "Modules", *selected, "Version marker unchanged")
     verifier = snapshot(target / "scripts/verify.sh")
     if verifier:
         print("PRESERVE scripts/verify.sh (not executed)")
     if command is not None and not verifier:
         raise ValueError("No existing scripts/verify.sh")
-    old = dict(historical(version, verifier)) if version in HISTORY else {}
     changes = {}
     for name in dict.fromkeys(f for module in selected for f in MODULES[module]):
         path = target / name
@@ -239,7 +278,7 @@ def module_plan(target, version, selected, command):
     return changes
 
 
-def plan(target, version, explain=False, preserve_policy=False):
+def plan(target, version, baseline, explain=False, preserve_policy=False):
     print("Source", version, "Destination", (ROOT / "VERSION").read_text().strip())
     if version == (ROOT / "VERSION").read_text().strip():
         if (content(snapshot(target / "scripts/verify.sh")) == (ROOT / "scripts/verify.sh").read_bytes()
@@ -248,7 +287,7 @@ def plan(target, version, explain=False, preserve_policy=False):
         raise ValueError("Current version with missing runner or customized verifier. Review manually.")
     changes = {}
     conflicts = []
-    for name, old in historical(version, snapshot(target / "scripts/verify.sh")):
+    for name, old in baseline.items():
         path = target / name
         before = snapshot(path)
         source = (ROOT if name == "scripts/verify.sh" else BASE) / name
@@ -310,7 +349,7 @@ def restore(target, path):
         raise ValueError("Backup belongs to another target")
     pending = []
     for name, (before, after) in record["changes"].items():
-        if name not in FILES:
+        if name not in FILES and name != MANIFEST:
             raise ValueError("Unexpected backup path")
         current = snapshot(target / name)
         if current == before:
@@ -396,8 +435,10 @@ def main():
         if args.connect_verifier and "loop" not in (modules or []):
             raise ValueError("Verifier connection requires the loop module")
         command = {"default": [], "all": ["--all"], "strict": ["--strict-instance"]}.get(args.connect_verifier)
-        changes = (module_plan(target, version, modules, command) if modules else
-                   plan(target, version, args.explain, args.preserve_policy))
+        data, baseline = migration_state(target, version)
+        changes = (module_plan(target, version, modules, command, baseline) if modules else
+                   plan(target, version, baseline, args.explain, args.preserve_policy))
+        record(target, data, modules, args.preserve_policy, changes)
         if changes and args.apply:
             migrate(target, changes, modules)
         else:

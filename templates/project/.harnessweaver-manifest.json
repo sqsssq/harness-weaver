@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "scaffold_version": "1.2.1",
+  "modules": {
+    "loop": "1.2.1",
+    "guides": "1.2.1"
+  },
+  "policy": "template",
+  "verification": "template",
+  "last_operation": "initialize"
+}
