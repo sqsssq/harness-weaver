@@ -25,6 +25,7 @@ FILES = [
     "docs/tasks/TASK_TEMPLATE.md", VERSION,
 ]
 HISTORY["1.0.0-rc.2"] = "33923f4"
+HISTORY["1.0.0-rc.3"] = "6f0c869"
 
 
 def snapshot(path):
@@ -103,7 +104,7 @@ def plan(target):
         if name == "config/harness.json" and before:
             print("PRESERVE", name)
             continue
-        if name == "scripts/verify.sh" and local != old:
+        if name == "scripts/verify.sh" and (local != old or not before or before[1] != 0o755):
             conflicts.append(name)
             continue
         if old == incoming:
@@ -169,6 +170,9 @@ def migrate(target, changes):
         if snapshot(verifier) != snapshot(ROOT / "scripts/verify.sh"):
             raise ValueError("Unexpected verifier content or permissions")
         subprocess.run(["bash", verifier, "--strict-instance"], cwd=target, check=True)
+        for name, (_, after) in changes.items():
+            if snapshot(target / name) != after:
+                raise ValueError(f"File changed during verification: {name}")
     except BaseException:
         restore(target, path)
         raise
