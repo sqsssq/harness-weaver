@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This file is the domain pack for `{PROJECT_NAME}`. Replace this placeholder content with project-specific rules before starting implementation.
+These rules govern product decisions for `{PROJECT_NAME}`.
 
 Generic workflow belongs in `docs/meta/`. Reusable harness guidance belongs in `docs/harness/`. Project-specific product, content, safety, design, and architecture rules belong here.
 

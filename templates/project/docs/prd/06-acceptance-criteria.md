@@ -1,22 +1,10 @@
 # Acceptance Criteria
 
-## Framework Acceptance Criteria
+For `{PRIMARY_USER}`, verify `{MVP_FOCUS}` against these outcomes.
 
-- Root `AGENTS.md` is the stable Codex entry point for maintaining `{PROJECT_NAME}`.
-- `LICENSE` defines public reuse terms.
-- `docs/prd/` describes product direction and MVP boundaries.
-- `docs/meta/` describes reusable AI development workflow.
-- `docs/harness/` describes harness maturity, sensors, and failure patterns.
-- `docs/domain/` describes project-specific rules.
-- `docs/design.md` describes project-specific design standards.
-- `.harnessweaver-version` records the scaffold version used to initialize the project.
-- `config/init-project.example.env` documents repeatable project configuration.
-- `docs/tasks/TASK_TEMPLATE.md` enforces small scope, acceptance criteria, verification, and handoff.
-- `scripts/verify.sh` runs successfully.
+- {SUCCESS_CRITERION_1}
+- {SUCCESS_CRITERION_2}
+- {SUCCESS_CRITERION_3}
 
-## Future Product Acceptance Criteria
-
-- The task supports the MVP loop.
-- Domain-specific quality rules are preserved.
-- Harness implications are documented.
-- Verification was run or unavailable checks were clearly documented.
+Record a check and current evidence for each outcome. Include the relevant edge
+flows from `docs/prd/02-user-flows.md` and rules from `docs/domain/PROJECT_RULES.md`.

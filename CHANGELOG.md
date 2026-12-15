@@ -8,7 +8,11 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
-## v1.0.0 - 2026-12-15
+## v1.0.0-rc.1 - 2026-12-15
+
+- Separate task status from acceptance changes and generate product-specific criteria.
+
+## Pre-release snapshot (marked 1.0.0) - 2026-12-15
 
 - Established the generated project workflow and recorded release scope and compatibility in docs/harness/evaluation.md.
 

@@ -112,7 +112,7 @@ def decide(results, history, config):
                 best=min(best, len(failures)), stalled=stalled)
 
 
-def workspace():
+def workspace(ignore_status=False):
     """Fingerprint tracked and nonignored files without staging anything."""
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=ROOT, stderr=subprocess.DEVNULL)
@@ -131,6 +131,11 @@ def workspace():
                 digest.update(b"link" + os.fsencode(os.readlink(path)))
             elif path.is_file():
                 digest.update(str(path.stat().st_mode).encode())
+                if ignore_status and path.parent == ROOT / "docs/tasks" and path.suffix == ".md" and path.name not in ("README.md", "TASK_TEMPLATE.md"):
+                    content = re.sub(rb"(?m)(^## Status\r?\n(?:\r?\n)*)(Draft|Ready|In Progress|Review Ready|Approved|Committed|Done)(?=\r?$)",
+                                     rb"\1<status>", path.read_bytes(), count=1)
+                    digest.update(content)
+                    continue
                 with path.open("rb") as stream:
                     for block in iter(lambda: stream.read(65536), b""):
                         digest.update(block)
@@ -152,10 +157,12 @@ def resume(run, config):
         raise ValueError(f"Interrupted round {latest.name}. Inspect partial logs before restarting.")
     report = json.loads((latest / "report.json").read_text())
     previous = report.get("workspace")
-    current = workspace()
+    current = workspace(ignore_status=True)
     state = "UNKNOWN" if not previous or not current else ("MATCH" if previous == current else "CHANGED")
     print("Checkpoint", latest, report["decision"])
     print("Workspace", state)
+    if state == "MATCH" and report.get("raw_workspace", previous) != workspace():
+        print("Task status changed. Review the current task status.")
     print("Remaining rounds", max(0, report["config"]["max_iterations"] - int(latest.name)))
     print("Next action", report.get("next_action") or "Review the latest report and task criteria")
     for r in report["results"]:
@@ -226,7 +233,8 @@ def main():
     summary = decide(results, history, config)
     if args.run is None and summary["failures"] and summary["decision"] != "BLOCKED":
         summary["decision"] = "FAIL"
-    report = dict(config=config, results=results, workspace=after,
+    report = dict(config=config, results=results, raw_workspace=after,
+                  workspace=workspace(ignore_status=True) if after else None,
                   next_action=args.next_action, **summary)
     pending = folder / "report.tmp"
     pending.write_text(json.dumps(report, indent=2) + "\n")

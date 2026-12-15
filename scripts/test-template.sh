@@ -45,6 +45,10 @@ bash "$repo_root/scripts/init-project.sh" \
   grep -Fq '## Verification Integrity' AGENTS.md
   grep -Fq '## Definition of Done' AGENTS.md
   grep -Fq '.harnessweaver-version' CHANGELOG.md
+  grep -Fq 'capture and review daily notes' docs/prd/06-acceptance-criteria.md
+  if grep -Eq 'Replace this placeholder content|Framework Acceptance Criteria' docs/domain/PROJECT_RULES.md docs/prd/06-acceptance-criteria.md; then
+    exit 1
+  fi
   bash scripts/init-project.sh --config config/init-project.example.env --dry-run
 )
 
