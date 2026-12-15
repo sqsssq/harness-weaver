@@ -1,6 +1,7 @@
 """Upgrade a generated project using trusted scaffold history. Default to preview."""
 import argparse
 import base64
+import difflib
 import fcntl
 import hashlib
 import json
@@ -10,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "templates/project"
@@ -26,6 +28,8 @@ FILES = [
 ]
 HISTORY["1.0.0-rc.2"] = "33923f4"
 HISTORY["1.0.0-rc.3"] = "6f0c869"
+HISTORY["1.0.0-stable"] = "01b7202"
+BUNDLE = ROOT / "migration" / "baselines.zip"
 
 
 def snapshot(path):
@@ -59,13 +63,30 @@ def write(path, item):
             temp.unlink(missing_ok=True)
 
 
-def historical(version):
+def historical(version, verifier):
+    with zipfile.ZipFile(BUNDLE) as bundle:
+        index = json.loads(bundle.read("index.json"))
+        if version == "1.0.0" and verifier:
+            digest = hashlib.sha256(content(verifier)).hexdigest()
+            if digest == index["1.0.0-stable"]["scripts/verify.sh"]:
+                version = "1.0.0-stable"
+        if version not in index or version not in HISTORY:
+            raise ValueError("Unsupported scaffold version " + version)
+        for name in FILES:
+            digest = index[version][name]
+            data = bundle.read(digest) if digest else None
+            if data is not None and hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError("Invalid migration baseline for " + name)
+            yield name, data
+
+
+def from_git(version):
     if version not in HISTORY:
         raise ValueError("Unsupported scaffold version " + version)
     ref = HISTORY[version]
     def git(*args):
         return subprocess.check_output(["git", "-C", ROOT, *args])
-    if git("show", ref + ":VERSION").decode().strip() != version:
+    if git("show", ref + ":VERSION").decode().strip() != version.replace("-stable", ""):
         raise ValueError("Unsupported scaffold version " + version)
     names = set(git("ls-tree", "-r", "--name-only", ref).decode().splitlines())
     for name in FILES:
@@ -73,27 +94,82 @@ def historical(version):
         yield name, git("show", ref + ":" + src) if src in names else None
 
 
-def merge(local, base, incoming):
+def merge(local, base, incoming, explain=False):
     with tempfile.TemporaryDirectory() as tmp:
         paths = []
         for name, data in zip(("local", "old", "new"), (local, base, incoming)):
             path = Path(tmp) / name
             path.write_bytes(data)
             paths.append(path)
-        result = subprocess.run(["git", "merge-file", "-p", *paths], stdout=subprocess.PIPE)
+        result = subprocess.run(["git", "merge-file", "-p", "--diff3",
+                                 "-L", "project", "-L", "baseline", "-L", "incoming", *paths],
+                                stdout=subprocess.PIPE)
+        if explain and result.returncode:
+            active = False
+            for line in result.stdout.decode(errors="replace").splitlines():
+                if line == "<<<<<<< project":
+                    active = True
+                if active:
+                    print(line.encode("unicode_escape").decode())
+                if line == ">>>>>>> incoming":
+                    active = False
         return result.stdout if result.returncode == 0 else None
 
 
-def plan(target):
+def resolve(name, local, base, incoming):
+    # Preserve local line endings. Only retry text conflicts for documentation.
+    crlf = b"\r\n" in local and b"\n" not in local.replace(b"\r\n", b"")
+    if crlf:
+        local = local.replace(b"\r\n", b"\n")
+    if name == ".gitignore" and incoming == base + b"/.harness/runs/\n":
+        if any(line.startswith(b"!") for line in local.splitlines()):
+            return None
+        result = local
+        if b"/.harness/runs/" not in local.splitlines():
+            result += (b"" if local.endswith(b"\n") else b"\n") + b"/.harness/runs/\n"
+        print("RESOLVED", name, "preserved local ignore rules")
+    else:
+        result = merge(local, base, incoming)
+        if result is None and name.endswith(".md"):
+            result = independent_edits(local, base, incoming)
+            if result is not None:
+                print("RESOLVED", name, "independent line edits")
+    if result is not None and crlf:
+        result = result.replace(b"\n", b"\r\n")
+    return result
+
+
+def independent_edits(local, base, incoming):
+    lines = base.splitlines(True)
+    edits = []
+    for text in (local, incoming):
+        updated = text.splitlines(True)
+        for op, start, end, a, b in difflib.SequenceMatcher(None, lines, updated, autojunk=False).get_opcodes():
+            if op == "equal":
+                continue
+            edit = (start, end, updated[a:b])
+            if edit in edits:
+                continue
+            for i, j, _ in edits:
+                if max(i, start) < min(j, end) or (i == j and start <= i <= end) or (start == end and i <= start <= j):
+                    return None
+            edits.append(edit)
+    for start, end, replacement in sorted(edits, reverse=True):
+        lines[start:end] = replacement
+    return b"".join(lines)
+
+
+def plan(target, explain=False):
     version = content(snapshot(target / VERSION)).decode().strip()
     print("Source", version, "Destination", (ROOT / "VERSION").read_text().strip())
-    if (version == (ROOT / "VERSION").read_text().strip()
-            and snapshot(target / "scripts/verify.sh") == snapshot(ROOT / "scripts/verify.sh")
-            and snapshot(target / "scripts/agent-loop.py") == snapshot(BASE / "scripts/agent-loop.py")):
-        return {}
+    if version == (ROOT / "VERSION").read_text().strip():
+        if (content(snapshot(target / "scripts/verify.sh")) == (ROOT / "scripts/verify.sh").read_bytes()
+                and snapshot(target / "scripts/agent-loop.py")):
+            return {}
+        raise ValueError("Current version with missing runner or customized verifier. Review manually.")
     changes = {}
     conflicts = []
-    for name, old in historical(version):
+    for name, old in historical(version, snapshot(target / "scripts/verify.sh")):
         path = target / name
         before = snapshot(path)
         source = (ROOT if name == "scripts/verify.sh" else BASE) / name
@@ -114,8 +190,11 @@ def plan(target):
             continue
         data = incoming
         if local != old:
-            data = merge(local, old, incoming) if old is not None else None
+            data = resolve(name, local, old, incoming) if old is not None else None
             if data is None:
+                print("CONFLICT", name, "overlapping edits or independently created file")
+                if explain and old is not None and name.endswith(".md"):
+                    merge(local.replace(b"\r\n", b"\n"), old, incoming, explain=True)
                 conflicts.append(name)
                 continue
         if data != local:
@@ -167,7 +246,7 @@ def migrate(target, changes):
                 raise ValueError(f"Concurrent edit: {name}")
             write(target / name, after)
         verifier = target / "scripts/verify.sh"
-        if snapshot(verifier) != snapshot(ROOT / "scripts/verify.sh"):
+        if verifier.read_bytes() != (ROOT / "scripts/verify.sh").read_bytes() or not os.access(verifier, os.X_OK):
             raise ValueError("Unexpected verifier content or permissions")
         subprocess.run(["bash", verifier, "--strict-instance"], cwd=target, check=True)
         for name, (_, after) in changes.items():
@@ -184,6 +263,7 @@ def main():
     parser.add_argument("--target", required=True, type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--explain", action="store_true", help="preview with private Markdown conflict excerpts")
     mode.add_argument("--apply", action="store_true")
     mode.add_argument("--rollback", type=Path, metavar="BACKUP")
     args = parser.parse_args()
@@ -198,7 +278,7 @@ def main():
             return
         if snapshot(target / VERSION) is None:
             raise ValueError("No scaffold version. Use compare-project.py for manual adoption.")
-        changes = plan(target)
+        changes = plan(target, args.explain)
         if changes and args.apply:
             migrate(target, changes)
         else:
@@ -210,5 +290,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
         sys.exit(f"BLOCKED {exc}")

@@ -117,6 +117,7 @@ if [[ "$mode" == "template" ]]; then
     "scripts/test-template.sh"
     "scripts/compare-project.py"
     "scripts/migrate-project.py"
+    "migration/baselines.zip"
     "scripts/test-migration.py"
     "scripts/test-loop.py"
     "skills/harness-weaver/SKILL.md"

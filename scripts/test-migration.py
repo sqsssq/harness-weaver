@@ -6,6 +6,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,11 +33,35 @@ def exercise(tmp, ref):
     execute("bash", original / "scripts/init-project.sh", "--target", target,
             "--config", original / "config/init-project.example.env")
 
+    # Extract without Git metadata or the executable bits often lost by ZIP tools.
+    source = tmp / "offline source"
+    with zipfile.ZipFile(tmp / "source.zip", "w") as bundle:
+        for name in ("VERSION", "scripts/migrate-project.py", "scripts/verify.sh", "migration/baselines.zip"):
+            bundle.write(ROOT / name, name)
+        for path in (ROOT / "templates/project").rglob("*"):
+            if path.is_file():
+                bundle.write(path, path.relative_to(ROOT))
+    with zipfile.ZipFile(tmp / "source.zip") as bundle:
+        bundle.extractall(source)
+    assert not (source / ".git").exists()
+
     def migrate(*args, **kwargs):
-        return execute(sys.executable, "scripts/migrate-project.py", "--target", target, *args, **kwargs)
+        return execute(sys.executable, "scripts/migrate-project.py", "--target", target, *args,
+                       cwd=source, **kwargs)
 
     rules = target / "AGENTS.md"
     rules.write_text("# Offline only\n\n" + rules.read_text())
+    if ref == "35b3273":
+        unchanged = rules.read_text()
+        rules.write_text(unchanged.replace("-> Run verification", "-> Require human sign-off before testing"))
+        conflict = tree(target)
+        assert "CONFLICT AGENTS.md" in migrate("--apply", ok=False)
+        detail = migrate("--explain", ok=False)
+        assert all(label in detail for label in ("<<<<<<< project", "||||||| baseline", ">>>>>>> incoming", "human sign-off"))
+        assert tree(target) == conflict and not list(tmp.glob(".hw-backup-*"))
+        rules.write_bytes(unchanged.replace("-> Review diff", "-> Review diff with owner").replace("\n", "\r\n").encode())
+        ignore = target / ".gitignore"
+        ignore.write_text(ignore.read_text() + "local.db\n")
     task = target / "docs/tasks/local.md"
     task.write_text("Do not drop user data.")
     db = target / "expenses.db"
@@ -56,6 +81,11 @@ def exercise(tmp, ref):
     assert "PREVIEW" in migrate("--dry-run")
     assert before == tree(target)
     result = migrate("--apply")
+    if ref == "35b3273":
+        assert "RESOLVED AGENTS.md" in result and "RESOLVED .gitignore" in result
+        assert b"Review diff with owner\r\n" in rules.read_bytes()
+        assert "repair within the loop limits" in rules.read_text()
+        assert "local.db\n/.harness/runs/" in ignore.read_text()
     saved = Path(result.split("BACKUP ")[1].splitlines()[0])
     assert saved.stat().st_mode & 0o777 == 0o600
     assert "NO CHANGES" in migrate("--apply")
@@ -91,10 +121,12 @@ def exercise(tmp, ref):
     verifier.unlink()
     verifier.symlink_to(app)
     assert "Unsafe link" in migrate("--apply", ok=False)
+    (source / "migration/baselines.zip").write_bytes(b"broken")
+    assert "BLOCKED" in migrate("--apply", ok=False)
     print(ref, "migration and recovery passed")
 
 
 for revision in ("35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
-                 "e6ac600", "f5a1987", "7d4041a", "006efb4", "1a57ac1", "33923f4", "6f0c869"):
+                 "e6ac600", "f5a1987", "7d4041a", "006efb4", "1a57ac1", "33923f4", "6f0c869", "01b7202"):
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder), revision)

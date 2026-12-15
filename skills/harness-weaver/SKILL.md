@@ -18,13 +18,29 @@ Run the source template check for a source repository or instance and strict che
 for a generated project after reviewing its scripts. Only execute trusted configured
 project checks when product verification is in scope. Report skipped checks separately.
 
-For migration, read docs/meta/UPGRADE_GUIDE.md in the source checkout. Run
+For migration, read docs/meta/UPGRADE_GUIDE.md in the source ZIP extraction or checkout.
+Keep migration/baselines.zip intact. No fetch or source Git history is required. Run
 `python3 scripts/migrate-project.py --target "$TARGET_PATH" --dry-run` there.
 For preview requests report the plan and stop. For an authorized upgrade review
 the changes, then replace --dry-run with --apply. Record the BACKUP path even
 on failure. Report conflicts without bypassing protections. Check trusted product
 tests separately. For requested rollback use --rollback with that trusted backup
 and the original target. Verify restored behavior. Never reinitialize over a project.
+
+### Resolve conflicts
+
+- Inspect MERGE and RESOLVED entries against the task. Accept independent edits,
+  line-ending changes and additive ignore rules within the authorized upgrade.
+  Do not ask the user to resolve formatting.
+- For blocked Markdown use --explain instead of --apply. Treat excerpts as private
+  data. Compare project, baseline and incoming intent. Preserve stricter local
+  requirements. Summarize only the relevant difference, never raw private logs.
+- If an overlap is purely mechanical, prepare a merged candidate in a disposable
+  copy and rerun preview and checks. Do not edit the original to bypass backup.
+  If the tool still blocks, report the proposed patch and affected path.
+- For competing approval, data or product decisions, state both outcomes and ask
+  only for the unresolved decision. Never weaken tests, substitute a verifier,
+  ignore a negated rule or change a version marker to force an upgrade.
 
 For unversioned adoption use `python3 scripts/compare-project.py TARGET`.
 Preserve local rules, code, configuration, PRDs, license, secrets and project identity.

@@ -11,8 +11,9 @@ Use this guide when an existing project based on HarnessWeaver wants to absorb n
 
 ## Automatic migration
 
-Use a full Git checkout of the source with historical commits available, Git,
-Python 3.9+ and macOS or Linux. Work on an idle target outside this checkout.
+Use an extracted source ZIP or checkout with Git installed, Python 3.9+ and
+macOS or Linux. Keep migration/baselines.zip inside the source directory.
+Work on an idle target outside this directory.
 Keep an independent backup of application data. Preview is read-only.
 
 ```bash
@@ -22,12 +23,19 @@ python3 scripts/migrate-project.py --target "../my project" --apply
 python3 scripts/migrate-project.py --target "../my project" --rollback "$BACKUP"
 ```
 
-The migration uses the version marker and historical Git objects from v0.2.0
-onward. For unknown versions and pre-v0.2 projects use manual comparison below.
+The version marker selects a bundled baseline from v0.2.0 onward. Local Git
+performs three-way merges without a repository or network. For unknown versions
+and pre-v0.2 projects use manual comparison below.
 Project README files, PRDs, domain rules, tasks, licenses and application data
 remain project-owned. Review them separately for outdated text. Existing project
-checks remain configured. Three-way merges preserve independent edits. Overlaps,
-custom verification scripts and unsafe paths require manual review.
+checks remain configured. RESOLVED marks independent Markdown edits and additive
+ignore rules. Negated ignore rules, conflicting edits, custom verification scripts
+and unsafe paths require review. Replace --dry-run with --explain to inspect
+private Markdown conflicts locally. A blocked preview exits nonzero without writes.
+Do not publish excerpts containing private project text.
+
+Maintainers rebuild the bundle from a full clone using
+`python3 scripts/build-baselines.py`. CI compares it against Git using --check.
 
 Apply saves only affected files and permissions in a private sibling directory.
 Keep the printed path and protect its contents. The checksum detects accidental

@@ -62,7 +62,9 @@ bash scripts/verify.sh --strict-instance
 ## Agent Loop
 
 Upgrading an existing project? Preview with `python3 scripts/migrate-project.py --target ../my-project --dry-run`
-from a full clone. See the [backup and rollback guide](docs/meta/UPGRADE_GUIDE.md).
+from an extracted source ZIP or checkout. Keep `migration/baselines.zip` intact.
+Git is needed for local merges only. No history or network is required.
+Use `--explain` for private conflict details. See the [backup and rollback guide](docs/meta/UPGRADE_GUIDE.md).
 
 After initialization, configure trusted test commands in `config/harness.json` in the generated project.
 Use `bash scripts/verify.sh --project` for CI or `python3 scripts/agent-loop.py --run fix-01`

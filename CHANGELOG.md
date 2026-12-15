@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v1.1.0 - 2026-12-15
+
+- Bundle offline migration baselines and resolve independent documentation and ignore-file edits with conflict reporting.
+
 ## v1.0.0 - 2026-12-15
 
 - Stable migration and recovery workflow for versioned projects. See docs/meta/UPGRADE_GUIDE.md.

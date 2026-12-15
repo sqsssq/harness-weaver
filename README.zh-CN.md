@@ -68,8 +68,10 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent 验证循环
 
-升级已有项目时，在完整克隆的源仓库运行
+升级已有项目时，在解压后的源码 ZIP 或源仓库中运行
 `python3 scripts/migrate-project.py --target ../my-project --dry-run`。
+保留内置的 `migration/baselines.zip`，无需联网或完整 Git 历史。三方合并仍需本机 Git。
+独立的文档修改和新增忽略规则可自动合并。遇到 Markdown 冲突时，可改用 `--explain` 在本地查看三方差异。
 确认预览后将 `--dry-run` 换成 `--apply`。保留输出的 BACKUP 路径，
 需要撤销时换成 `--rollback "备份文件路径"`。升级只备份受影响的工作流文件，
 业务数据请单独备份。详见[迁移与恢复指南](docs/meta/UPGRADE_GUIDE.md)。
