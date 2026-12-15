@@ -42,7 +42,15 @@ and the original target. Verify restored behavior. Never reinitialize over a pro
   only for the unresolved decision. Never weaken tests, substitute a verifier,
   ignore a negated rule or change a version marker to force an upgrade.
 
-For unversioned adoption use `python3 scripts/compare-project.py TARGET`.
+For customized verification or partial upgrades (按模块迁移), preview --modules
+loop guides. Legacy v0.1 fingerprints select modules automatically. For unrecognized
+unversioned adoption (已有项目接入) inspect `python3 scripts/compare-project.py TARGET`
+then preview --adopt. Select --connect-verifier default, all or strict only after
+checking the existing script's supported arguments. Report configuration still
+needed and distinguish module installation from product verification.
+For established local approval policies preview --preserve-policy on full upgrades.
+Never infer additional permission from an upgrade or change the project version
+for partial installs. Reuse the selected options on apply.
 Preserve local rules, code, configuration, PRDs, license, secrets and project identity.
 
 ## New project inputs

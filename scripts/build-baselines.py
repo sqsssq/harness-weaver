@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 import zipfile
 
@@ -18,6 +19,11 @@ for version in migration["HISTORY"]:
             entries[digest] = data
         index[version][name] = digest
 entries["index.json"] = json.dumps(index, sort_keys=True).encode()
+entries["legacy.json"] = json.dumps({
+    name: hashlib.sha256(subprocess.check_output(
+        ["git", "show", "e228fb8:" + name], cwd=migration["ROOT"])).hexdigest()
+    for name in ("scripts/init-project.sh", "config/init-project.example.env")
+}, sort_keys=True).encode()
 path = migration["BUNDLE"]
 if sys.argv[1:] == ["--check"]:
     with zipfile.ZipFile(path) as bundle:

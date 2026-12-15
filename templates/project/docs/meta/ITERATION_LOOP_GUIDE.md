@@ -21,13 +21,17 @@ For example, a Python project with a tests directory can use this in `config/har
 }
 ```
 
-L0 runs strict readiness first. Configure L1 static checks, L2 unit tests, L3 integration
+L0 runs strict readiness by default. Selective installs may set `structure_argv` to
+null to explicitly skip the scaffold gate, or supply a trusted argument array.
+An existing verifier can run as a configured check. Review its flags before use.
+Configure L1 static checks, L2 unit tests, L3 integration
 or end-to-end checks, L4 UI checks and L5 PRD acceptance as relevant. Each configured
 command is required and has its own timeout. Use unique names. Add
 `"evidence": ["screen.png"]` to require a nonempty file written by the check into
 its fresh `HW_EVIDENCE_DIR`. The agent must inspect content and confirm test coverage.
 Unconfigured levels are SKIPPED. An empty check list blocks project verification.
-For a single CI run use `bash scripts/verify.sh --project`.
+For a single CI run use `python3 scripts/agent-loop.py`. Standard scaffolds also
+support `bash scripts/verify.sh --project`. Custom verification scripts keep their original interface.
 
 ## Execute
 

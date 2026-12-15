@@ -61,6 +61,10 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent Loop
 
+For customized projects preview `python3 scripts/migrate-project.py --target ../my-project --modules loop guides`.
+Use `--adopt` for unversioned projects or `--preserve-policy` for full upgrades
+that should retain local agent and commit rules. See the [module guide](docs/meta/UPGRADE_GUIDE.md#selective-migration-and-adoption).
+
 Upgrading an existing project? Preview with `python3 scripts/migrate-project.py --target ../my-project --dry-run`
 from an extracted source ZIP or checkout. Keep `migration/baselines.zip` intact.
 Git is needed for local merges only. No history or network is required.

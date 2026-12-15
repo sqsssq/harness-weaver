@@ -17,8 +17,12 @@ LIMITS = {"max_iterations", "max_repeated_failures", "max_no_progress", "timeout
 
 def load_config():
     config = json.loads((ROOT / "config/harness.json").read_text())
-    if not isinstance(config, dict) or set(config) != LIMITS | {"checks"}:
+    if not isinstance(config, dict) or set(config) - {"structure_argv"} != LIMITS | {"checks"}:
         raise ValueError("Expected checks and all loop limits")
+    command = config.get("structure_argv")
+    if command is not None and (not isinstance(command, list) or not command
+                                or not all(isinstance(a, str) and a for a in command)):
+        raise ValueError("Invalid structure_argv")
     for key in LIMITS:
         if type(config[key]) is not int or config[key] < 1:
             raise ValueError(f"Expected positive integer for {key}")
@@ -75,11 +79,12 @@ def run_check(folder, timeout, level, name, argv, evidence=()):
 
 def verify(folder, config):
     timeout = config["timeout_seconds"]
-    results = [run_check(folder, timeout, "L0", "structure",
-                         ["bash", "scripts/verify.sh", "--strict-instance"])]
+    command = config.get("structure_argv", ["bash", "scripts/verify.sh", "--strict-instance"])
+    results = ([run_check(folder, timeout, "L0", "structure", command)] if command else
+               [dict(level="L0", status="SKIPPED", reason="no scaffold gate configured")])
     for level in ("L1", "L2", "L3", "L4", "L5"):
         checks = [c for c in config["checks"] if c["level"] == level]
-        if not checks or results[0]["status"] != "PASS":
+        if not checks or results[0]["status"] in ("FAIL", "BLOCKED"):
             results.append(dict(level=level, status="SKIPPED",
                                 reason="L0 failed" if checks else "unconfigured"))
             continue

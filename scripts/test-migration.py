@@ -53,15 +53,21 @@ def exercise(tmp, ref):
     rules.write_text("# Offline only\n\n" + rules.read_text())
     if ref == "35b3273":
         unchanged = rules.read_text()
+        rules.write_text(unchanged.rstrip() + "\n\n## Local policy\nKeep approvals.\n")
+        assert "preserved appended project section" in migrate()
         rules.write_text(unchanged.replace("-> Run verification", "-> Require human sign-off before testing"))
         conflict = tree(target)
         assert "CONFLICT AGENTS.md" in migrate("--apply", ok=False)
         detail = migrate("--explain", ok=False)
         assert all(label in detail for label in ("<<<<<<< project", "||||||| baseline", ">>>>>>> incoming", "human sign-off"))
         assert tree(target) == conflict and not list(tmp.glob(".hw-backup-*"))
+        protected = migrate("--preserve-policy", "--apply")
+        assert rules.read_bytes() == conflict[Path("AGENTS.md")][0]
+        migrate("--rollback", protected.split("BACKUP ")[1].splitlines()[0])
+        assert tree(target) == conflict
         rules.write_bytes(unchanged.replace("-> Review diff", "-> Review diff with owner").replace("\n", "\r\n").encode())
         ignore = target / ".gitignore"
-        ignore.write_text(ignore.read_text() + "local.db\n")
+        ignore.write_text(ignore.read_text() + "!.env.example\nlocal.db\n")
     task = target / "docs/tasks/local.md"
     task.write_text("Do not drop user data.")
     db = target / "expenses.db"
@@ -126,7 +132,65 @@ def exercise(tmp, ref):
     print(ref, "migration and recovery passed")
 
 
+def adoption(tmp):
+    target = tmp / "existing"
+    target.mkdir()
+    def migrate(*args, **kwargs):
+        return execute(sys.executable, "scripts/migrate-project.py", "--target", target, *args, **kwargs)
+
+    def rollback(output):
+        migrate("--rollback", output.split("BACKUP ")[1].splitlines()[0])
+
+    (target / "AGENTS.md").write_text("Local approvals only")
+    assert "Unrecognized" in migrate(ok=False)
+    before = tree(target)
+    assert "PREVIEW" in migrate("--adopt")
+    assert tree(target) == before
+    output = migrate("--adopt", "--modules", "guides", "--apply")
+    assert not (target / "scripts").exists()
+    rollback(output)
+    assert not (target / "docs").exists()
+    output = migrate("--adopt", "--apply")
+    assert "BLOCKED" in execute(sys.executable, "scripts/agent-loop.py", cwd=target, ok=False)
+    shutil.rmtree(target / ".harness")
+    rollback(output)
+    assert tree(target) == before
+    (target / "scripts").mkdir()
+    verifier = target / "scripts/verify.sh"
+    verifier.write_text('echo invoked > called\ntest "$1" = "--all"\n')
+    ignore = target / ".gitignore"
+    ignore.write_text("!.harness/runs/\n")
+    assert "negations" in migrate("--adopt", "--apply", ok=False)
+    ignore.write_text("!.env.example\n")
+    before = tree(target)
+    output = migrate("--adopt", "--connect-verifier", "all", "--apply")
+    assert not (target / "called").exists()
+    assert "REVIEW_READY" in execute(sys.executable, "scripts/agent-loop.py", cwd=target)
+    assert (target / "called").exists()
+    shutil.rmtree(target / ".harness")
+    (target / "called").unlink()
+    (target / "config/local").write_text("keep")
+    rollback(output)
+    assert (target / "config/local").read_text() == "keep"
+    (target / "config/local").unlink()
+    assert tree(target) == before
+    for name in ("scripts/init-project.sh", "config/init-project.example.env"):
+        (target / name).write_bytes(subprocess.check_output(["git", "show", "e228fb8:" + name], cwd=ROOT))
+    before = tree(target)
+    output = migrate("--connect-verifier", "default", "--apply")
+    assert "Detected 0.1.0" in output and not (target / ".harnessweaver-version").exists()
+    assert json.loads((target / "config/harness.json").read_text())["checks"][0]["argv"] == ["bash", "scripts/verify.sh"]
+    assert "NO CHANGES" in migrate()
+    rollback(output)
+    assert tree(target) == before
+    print("Adoption, selective migration, verifier preservation and legacy detection passed")
+
+
+with tempfile.TemporaryDirectory() as folder:
+    adoption(Path(folder))
+
+
 for revision in ("35b3273", "1881ea8", "fc8810c", "42e2fdf", "e3f55e9", "00afd81",
-                 "e6ac600", "f5a1987", "7d4041a", "006efb4", "1a57ac1", "33923f4", "6f0c869", "01b7202"):
+                 "e6ac600", "f5a1987", "7d4041a", "006efb4", "1a57ac1", "33923f4", "6f0c869", "01b7202", "2ccb8ec"):
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder), revision)

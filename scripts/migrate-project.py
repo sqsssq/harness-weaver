@@ -29,6 +29,12 @@ FILES = [
 HISTORY["1.0.0-rc.2"] = "33923f4"
 HISTORY["1.0.0-rc.3"] = "6f0c869"
 HISTORY["1.0.0-stable"] = "01b7202"
+HISTORY["1.1.0"] = "2ccb8ec"
+MODULES = {
+    "loop": [".gitignore", "config/harness.json", "scripts/agent-loop.py"],
+    "guides": ["docs/meta/CONTEXT_GUIDE.md", "docs/meta/ITERATION_LOOP_GUIDE.md"],
+}
+POLICY = {"AGENTS.md", "docs/meta/COMMIT_GUIDE.md"}
 BUNDLE = ROOT / "migration" / "baselines.zip"
 
 
@@ -122,7 +128,7 @@ def resolve(name, local, base, incoming):
     if crlf:
         local = local.replace(b"\r\n", b"\n")
     if name == ".gitignore" and incoming == base + b"/.harness/runs/\n":
-        if any(line.startswith(b"!") for line in local.splitlines()):
+        if unsafe_negation(local):
             return None
         result = local
         if b"/.harness/runs/" not in local.splitlines():
@@ -130,6 +136,16 @@ def resolve(name, local, base, incoming):
         print("RESOLVED", name, "preserved local ignore rules")
     else:
         result = merge(local, base, incoming)
+        if result is None and name == "AGENTS.md":
+            # Separate an appended project section from a changed final template line.
+            tail = base.rstrip().splitlines()[-1]
+            if local.count(tail) == 1:
+                prefix, _, suffix = local.partition(tail)
+                if suffix.startswith(b"\n\n## "):
+                    merged = merge(prefix + tail + b"\n", base, incoming)
+                    if merged is not None:
+                        result = merged.rstrip(b"\n") + suffix
+                        print("RESOLVED", name, "preserved appended project section")
         if result is None and name.endswith(".md"):
             result = independent_edits(local, base, incoming)
             if result is not None:
@@ -159,8 +175,71 @@ def independent_edits(local, base, incoming):
     return b"".join(lines)
 
 
-def plan(target, explain=False):
-    version = content(snapshot(target / VERSION)).decode().strip()
+def unsafe_negation(data):
+    # Only literal exceptions outside .harness are demonstrably unrelated.
+    return any(line.startswith(b"!") and (line[1:].lstrip(b"/").startswith(b".harness")
+               or any(c in line for c in (b"*", b"?", b"[", b"\\")))
+               for line in data.splitlines())
+
+
+def identify(target):
+    marker = snapshot(target / VERSION)
+    if marker:
+        return content(marker).decode().strip()
+    with zipfile.ZipFile(BUNDLE) as bundle:
+        fingerprints = json.loads(bundle.read("legacy.json"))
+    if fingerprints and all((entry := snapshot(target / name)) and
+                            hashlib.sha256(content(entry)).hexdigest() == digest
+                            for name, digest in fingerprints.items()):
+        return "0.1.0"
+    return None
+
+
+def module_plan(target, version, selected, command):
+    print("Detected", version or "unversioned", "Modules", *selected, "Version marker unchanged")
+    verifier = snapshot(target / "scripts/verify.sh")
+    if verifier:
+        print("PRESERVE scripts/verify.sh (not executed)")
+    if command is not None and not verifier:
+        raise ValueError("No existing scripts/verify.sh")
+    old = dict(historical(version, verifier)) if version in HISTORY else {}
+    changes = {}
+    for name in dict.fromkeys(f for module in selected for f in MODULES[module]):
+        path = target / name
+        before = snapshot(path)
+        local = content(before) if before else None
+        if name == ".gitignore":
+            data = local or b""
+            if unsafe_negation(data):
+                raise ValueError("Review .gitignore negations affecting run logs")
+            if b"/.harness/runs/" in data.splitlines():
+                continue
+            newline = b"\r\n" if b"\r\n" in data else b"\n"
+            incoming = data + (newline if data and not data.endswith(b"\n") else b"") + b"/.harness/runs/" + newline
+        else:
+            incoming = (BASE / name).read_bytes()
+        if name == "config/harness.json":
+            if before:
+                print("PRESERVE", name, "review existing checks and structure_argv")
+                continue
+            config = json.loads(incoming)
+            config["structure_argv"] = None
+            if command is not None:
+                config["checks"] = [dict(level="L3", name="existing", argv=["bash", "scripts/verify.sh", *command])]
+                print("CONNECT scripts/verify.sh", *command, "on future loop runs only")
+            else:
+                print("SETUP required: configure trusted checks before running the loop")
+            incoming = (json.dumps(config, indent=2) + "\n").encode()
+        if local == incoming:
+            continue
+        if before and name != ".gitignore" and local != old.get(name):
+            raise ValueError("Module collision: " + name)
+        print("UPDATE" if before else "ADD", name)
+        changes[name] = [before, [base64.b64encode(incoming).decode(), before[1] if before else 0o644]]
+    return changes
+
+
+def plan(target, version, explain=False, preserve_policy=False):
     print("Source", version, "Destination", (ROOT / "VERSION").read_text().strip())
     if version == (ROOT / "VERSION").read_text().strip():
         if (content(snapshot(target / "scripts/verify.sh")) == (ROOT / "scripts/verify.sh").read_bytes()
@@ -177,10 +256,14 @@ def plan(target, explain=False):
         local = content(before) if before else None
         if local == incoming:
             continue
+        if preserve_policy and name in POLICY and before:
+            print("PRESERVE", name, "existing approval and commit policy")
+            continue
         if name == "config/harness.json" and before:
             print("PRESERVE", name)
             continue
         if name == "scripts/verify.sh" and (local != old or not before or before[1] != 0o755):
+            print("CUSTOM verifier: use --modules loop guides to keep the existing entry point")
             conflicts.append(name)
             continue
         if old == incoming:
@@ -202,12 +285,16 @@ def plan(target, explain=False):
             changes[name] = [before, [base64.b64encode(data).decode(), before[1] if before else 0o644]]
     if conflicts:
         raise ValueError("Conflicts: " + ", ".join(conflicts))
+    if "config/harness.json" in changes:
+        print("SETUP required: configure trusted checks before running the loop")
     return changes
 
 
 def backup(target, changes):
     folder = Path(tempfile.mkdtemp(prefix=".hw-backup-", dir=target.parent))
-    data = json.dumps({"target": str(target), "changes": changes}).encode()
+    created = {str(p.relative_to(target)) for name in changes for p in (target / name).parents
+               if target in p.parents and not p.exists()}
+    data = json.dumps({"target": str(target), "changes": changes, "directories": sorted(created)}).encode()
     path = folder / (hashlib.sha256(data).hexdigest() + ".json")
     write(path, [base64.b64encode(data).decode(), 0o600])
     print("BACKUP", path, flush=True)
@@ -235,20 +322,33 @@ def restore(target, path):
         if snapshot(file) != after:
             raise ValueError(f"Concurrent edit: {file}")
         write(file, before)
+    for directory in reversed(record.get("directories", [])):
+        if directory not in ("docs", "docs/meta", "scripts", "config"):
+            raise ValueError("Unexpected directory in backup")
+        folder = target / directory
+        if folder.resolve() == folder and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
     print("RESTORED", len(pending))
 
 
-def migrate(target, changes):
+def migrate(target, changes, partial):
     path = backup(target, changes)
     try:
         for name, (before, after) in changes.items():
             if snapshot(target / name) != before:
                 raise ValueError(f"Concurrent edit: {name}")
+            (target / name).parent.mkdir(parents=True, exist_ok=True)
             write(target / name, after)
-        verifier = target / "scripts/verify.sh"
-        if verifier.read_bytes() != (ROOT / "scripts/verify.sh").read_bytes() or not os.access(verifier, os.X_OK):
-            raise ValueError("Unexpected verifier content or permissions")
-        subprocess.run(["bash", verifier, "--strict-instance"], cwd=target, check=True)
+        if partial:
+            if "loop" in partial:
+                compile((target / "scripts/agent-loop.py").read_bytes(), "agent-loop.py", "exec")
+                json.loads((target / "config/harness.json").read_bytes())
+            print("Module files only. Project checks not run.")
+        else:
+            verifier = target / "scripts/verify.sh"
+            if verifier.read_bytes() != (ROOT / "scripts/verify.sh").read_bytes() or not os.access(verifier, os.X_OK):
+                raise ValueError("Unexpected verifier content or permissions")
+            subprocess.run(["bash", verifier, "--strict-instance"], cwd=target, check=True)
         for name, (_, after) in changes.items():
             if snapshot(target / name) != after:
                 raise ValueError(f"File changed during verification: {name}")
@@ -261,6 +361,10 @@ def migrate(target, changes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, type=Path)
+    parser.add_argument("--modules", nargs="+", choices=MODULES)
+    parser.add_argument("--adopt", action="store_true", help="add modules to an unversioned project")
+    parser.add_argument("--preserve-policy", action="store_true", help="keep local agent and commit rules intact")
+    parser.add_argument("--connect-verifier", choices=("default", "all", "strict"))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--explain", action="store_true", help="preview with private Markdown conflict excerpts")
@@ -276,11 +380,25 @@ def main():
         if args.rollback:
             restore(target, args.rollback)
             return
-        if snapshot(target / VERSION) is None:
-            raise ValueError("No scaffold version. Use compare-project.py for manual adoption.")
-        changes = plan(target, args.explain)
+        version = identify(target)
+        modules = args.modules
+        if args.adopt:
+            if version is not None:
+                raise ValueError("Recognized project. Use --modules instead of --adopt.")
+            modules = modules or list(MODULES)
+        elif version is None:
+            raise ValueError("Unrecognized project. Preview --adopt first.")
+        elif version == "0.1.0":
+            modules = modules or list(MODULES)
+        if modules and version and version not in HISTORY and version not in ("0.1.0", (ROOT / "VERSION").read_text().strip()):
+            raise ValueError("Unsupported scaffold version " + version)
+        if args.connect_verifier and "loop" not in (modules or []):
+            raise ValueError("Verifier connection requires the loop module")
+        command = {"default": [], "all": ["--all"], "strict": ["--strict-instance"]}.get(args.connect_verifier)
+        changes = (module_plan(target, version, modules, command) if modules else
+                   plan(target, version, args.explain, args.preserve_policy))
         if changes and args.apply:
-            migrate(target, changes)
+            migrate(target, changes, modules)
         else:
             print("PREVIEW" if changes else "NO CHANGES")
     finally:

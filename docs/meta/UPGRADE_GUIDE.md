@@ -24,12 +24,15 @@ python3 scripts/migrate-project.py --target "../my project" --rollback "$BACKUP"
 ```
 
 The version marker selects a bundled baseline from v0.2.0 onward. Local Git
-performs three-way merges without a repository or network. For unknown versions
-and pre-v0.2 projects use manual comparison below.
+performs three-way merges without a repository or network. Before full migration,
+review changes to authorization. Add --preserve-policy to keep AGENTS.md and
+the commit guide intact. Review new workflow instructions separately in that case.
+This option grants no new permission.
 Project README files, PRDs, domain rules, tasks, licenses and application data
 remain project-owned. Review them separately for outdated text. Existing project
 checks remain configured. RESOLVED marks independent Markdown edits and additive
-ignore rules. Negated ignore rules, conflicting edits, custom verification scripts
+ignore rules. Literal exceptions like !.env.example are preserved. Ambiguous
+negations, conflicting edits and custom verification scripts
 and unsafe paths require review. Replace --dry-run with --explain to inspect
 private Markdown conflicts locally. A blocked preview exits nonzero without writes.
 Do not publish excerpts containing private project text.
@@ -45,6 +48,30 @@ Run trusted product tests separately. After an interruption use rollback with th
 same target and backup. Later changes to affected files block rollback. Save those
 edits separately and reconcile before retrying. Keep historical backups until
 product acceptance. Old run reports may lack comparable workspace fingerprints.
+
+## Selective migration and adoption
+
+Both original v0.1.0 initialization files must match the bundled fingerprints for
+automatic legacy detection. Such projects default to both modules. Unrecognized
+unversioned projects need --adopt. Unknown explicit versions require manual review.
+
+```bash
+python3 scripts/migrate-project.py --target ../legacy --modules loop guides --connect-verifier all --dry-run
+python3 scripts/migrate-project.py --target ../existing --adopt --modules guides --dry-run
+```
+
+Use loop for the runner, local log ignore rule and check configuration. Use guides
+for context and iteration documentation. Review the preview before replacing
+--dry-run with --apply. Module installs preserve the version marker, policy,
+product files and verification script. They verify installation only. Rollback
+uses the same backup command and removes only newly created empty directories.
+
+For a new configuration, --connect-verifier accepts default (no argument), all
+(--all) or strict (--strict-instance). Inspect the existing script and select a
+supported command. This adds an L3 check to run later, never during installation.
+Existing configurations stay untouched. Without a connection, add trusted checks
+before use. New module configs explicitly skip the scaffold gate. Review skipped
+checks and run `python3 scripts/agent-loop.py` separately for product validation.
 
 ## Recommended Upgrade Flow
 

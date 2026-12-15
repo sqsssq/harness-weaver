@@ -68,6 +68,10 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent 验证循环
 
+深度定制项目可以预览 `python3 scripts/migrate-project.py --target ../my-project --modules loop guides`。
+模块接入保留项目版本和原验证脚本。无版本项目可加 `--adopt`，完整升级可加 `--preserve-policy` 保留原有代理和提交规则。
+确认原脚本参数后，可通过 `--connect-verifier default` 将原验证入口接入新配置，随后单独运行 `python3 scripts/agent-loop.py`。
+
 升级已有项目时，在解压后的源码 ZIP 或源仓库中运行
 `python3 scripts/migrate-project.py --target ../my-project --dry-run`。
 保留内置的 `migration/baselines.zip`，无需联网或完整 Git 历史。三方合并仍需本机 Git。
