@@ -195,7 +195,7 @@ def main():
     if args.retrospective:
         return retrospective()
     config = load_config()
-    identifier = args.run or args.resume
+    identifier = args.run if args.run is not None else args.resume
     if identifier is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", identifier):
         raise ValueError("Invalid run ID")
     if args.resume is not None:
@@ -217,11 +217,16 @@ def main():
     folder = run / str(len(history) + 1)
     folder.mkdir()
     print(f"Evidence directory {folder}", flush=True)
+    before = workspace() if args.run else None
     results = verify(folder, config)
+    after = workspace() if args.run else None
+    if before != after:
+        results.append(dict(level="workspace", status="BLOCKED",
+                            reason="workspace changed during verification"))
     summary = decide(results, history, config)
     if args.run is None and summary["failures"] and summary["decision"] != "BLOCKED":
         summary["decision"] = "FAIL"
-    report = dict(config=config, results=results, workspace=workspace() if args.run else None,
+    report = dict(config=config, results=results, workspace=after,
                   next_action=args.next_action, **summary)
     pending = folder / "report.tmp"
     pending.write_text(json.dumps(report, indent=2) + "\n")

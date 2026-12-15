@@ -115,6 +115,7 @@ if [[ "$mode" == "template" ]]; then
     "scripts/init-project.sh"
     "scripts/verify.sh"
     "scripts/test-template.sh"
+    "scripts/compare-project.py"
     "scripts/test-loop.py"
     "skills/harness-weaver/SKILL.md"
   )
@@ -193,6 +194,10 @@ if [[ "$mode" == "template" ]]; then
     exit 1
   fi
   echo "Repository skill discovery path is valid."
+  if ! cmp -s VERSION templates/project/.harnessweaver-version; then
+    echo "Scaffold version differs from VERSION."
+    exit 1
+  fi
 fi
 
 placeholder_pattern='\{[A-Z][A-Z0-9_]*\}'

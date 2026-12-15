@@ -66,6 +66,15 @@ Use `bash scripts/verify.sh --project` for CI or `python3 scripts/agent-loop.py 
 after each agent edit with the same run ID. Python 3.9+ on macOS or Linux is required for these checks.
 Empty checks block product sign-off. See the [loop guide](templates/project/docs/meta/ITERATION_LOOP_GUIDE.md).
 
+## Recovery and review
+
+In a generated project use Python 3.9+ on macOS or Linux. Keep the run ID across repairs.
+Inspect a checkpoint with `python3 scripts/agent-loop.py --resume fix-01` and list
+recurring failures with `python3 scripts/agent-loop.py --retrospective`.
+Resume is read-only. Compare files manually outside Git roots. Named rounds block on
+detected workspace changes. Write artifacts to HW_EVIDENCE_DIR and keep logs private.
+Use the interpreter required by your project tests.
+
 ## How To Use
 
 1. Clone or download HarnessWeaver.

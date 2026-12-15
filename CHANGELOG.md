@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.9.0 - 2026-12-15
+
+- Detect workspace drift during named rounds and document compatibility and recovery in both languages.
+
 ## v0.8.0 - 2026-12-15
 
 - Recorded three real-library integration checks against direct execution.

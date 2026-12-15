@@ -73,6 +73,15 @@ CI 单次验证使用 `bash scripts/verify.sh --project`。Agent 每次修复后
 `python3 scripts/agent-loop.py --run fix-01`，根据结果继续修复或交给人工审查。
 未配置测试时会阻止项目验证通过。详见[循环指南](templates/project/docs/meta/ITERATION_LOOP_GUIDE.md)。
 
+## 恢复与复盘
+
+在生成项目中使用 Python 3.9+（macOS 或 Linux）。每次修复沿用同一个编号。
+用 `python3 scripts/agent-loop.py --resume fix-01` 只读检查上次结果，
+用 `python3 scripts/agent-loop.py --retrospective` 汇总重复失败。
+恢复不会自动执行命令。Git 根目录以外的项目需手动核对文件。
+具名验证期间工作区变化会阻止通过，请将测试产物写入 HW_EVIDENCE_DIR。
+本地日志可能包含敏感信息，请勿提交。项目测试工具可能要求更高版本的 Python。
+
 ## 如何使用
 
 1. Clone 或下载 HarnessWeaver。
