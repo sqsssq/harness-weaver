@@ -5,7 +5,7 @@ Use this guide only after human approval.
 ## Rules
 
 - Do not commit before human approval.
-- Run or document verification before committing.
+- Confirm required checks passed and review evidence before committing.
 - Stage only files related to the approved task.
 - Do not stage unrelated local files.
 - Do not include raw reference files, temporary outputs, or secrets.
@@ -20,7 +20,7 @@ Use this guide only after human approval.
 - [ ] PRD and task docs are aligned.
 - [ ] Harness impact is documented.
 - [ ] Domain-specific quality rules are satisfied or exceptions are documented.
-- [ ] Verification was run or documented.
+- [ ] Required checks passed and evidence covers the acceptance criteria.
 - [ ] Diff review is complete.
 - [ ] Only related files are staged.
 

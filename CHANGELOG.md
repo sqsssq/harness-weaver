@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.3.1 - 2026-12-15
+
+- Aligned agent instructions, verification evidence and commit criteria.
+
 ## v0.3.0 - 2026-12-15
 
 - Added bounded agent repair rounds with local reports, per-check logs and human review.

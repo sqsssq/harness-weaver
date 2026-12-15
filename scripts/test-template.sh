@@ -41,6 +41,9 @@ bash "$repo_root/scripts/init-project.sh" \
   bash scripts/verify.sh
   bash scripts/verify.sh --instance
   bash scripts/verify.sh --strict-instance
+  grep -Fq 'docs/meta/ITERATION_LOOP_GUIDE.md' AGENTS.md
+  grep -Fq '## Verification Integrity' AGENTS.md
+  grep -Fq '## Definition of Done' AGENTS.md
   bash scripts/init-project.sh --config config/init-project.example.env --dry-run
 )
 

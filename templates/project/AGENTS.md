@@ -68,7 +68,18 @@ scripts/        verification entry points
 - Do not commit without human approval.
 - After the user approves a change or asks to commit, commit the relevant verified change set and push it to the current remote branch unless the user explicitly says not to push.
 
-## Before Implementation
+## Autonomy and Existing Work
+
+- Check the working tree before editing. Preserve unrelated changes, secrets and local settings.
+- Make routine implementation decisions within the approved scope. Reuse existing authorization.
+- Resolve recoverable failures within the same task. Escalate conflicting edits, scope changes,
+  irreversible actions outside authorization or missing decisions that affect correctness.
+- Avoid unrelated refactors. Stage only reviewed changes for this task.
+
+## Context and Implementation
+
+Load the task and its references first. Follow relevant code, tests and decision records
+as needed. On return, compare prior evidence with the current files before relying on it.
 
 Before implementing a task, the agent must:
 
@@ -90,4 +101,15 @@ For structure only use:
 bash scripts/verify.sh
 ```
 
-Do not claim verification passed unless it actually ran or the relevant acceptance criteria were manually checked.
+## Verification Integrity
+
+- Keep the same run ID across repairs. Stop on a terminal decision and report the reason.
+- Never weaken acceptance criteria, remove failing coverage or fabricate evidence to get a pass.
+- Report skipped, blocked and manual checks separately. Manual observations cannot replace required automated checks.
+
+## Definition of Done
+
+Before marking Review Ready, match each acceptance criterion to current evidence,
+confirm all required checks passed, inspect the diff and update affected documentation.
+Report limitations and remaining decisions. A successful loop alone does not approve work.
+Follow the task lifecycle through human approval and commit before marking Done.

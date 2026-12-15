@@ -9,7 +9,7 @@ This repository develops the HarnessWeaver template itself. Do not treat the roo
 - Project name: `HarnessWeaver`
 - Domain: reusable Codex harness engineering templates
 - Primary user: project creators who want PRD-first, task-based AI-assisted development
-- Current MVP focus: reusable project initialization, strict readiness verification, and optional Codex skill support
+- Current focus: clean generation, bounded agent execution, verification evidence and optional skill support
 - Explicit non-goals: choosing an application stack, generating product code by default, or replacing project-specific human review
 
 ## Repository Map
@@ -36,7 +36,10 @@ skills/                   optional Codex skills for HarnessWeaver workflows
 - Do not add real project task files to `docs/tasks/`; keep only reusable task workflow templates.
 - Do not add product application code to this repository.
 - Run `bash scripts/verify.sh --template` before handoff.
-- For reuse changes, test a copied project with `--instance` and `--strict-instance`.
+- Test reuse via the generator in a temporary directory. Exercise both success and failure paths for changed behavior.
+- Check existing changes first. Preserve unrelated work and local configuration. Never publish run logs or user data.
+- Update both version files together and record user-visible changes in the changelog.
+- Keep generated instructions in sync with their referenced guides. Check product behavior in generated projects, not via the source structure check alone.
 - Commit and push only after the relevant verification passes and the user has approved or requested it.
 
 ## Before Template Changes
