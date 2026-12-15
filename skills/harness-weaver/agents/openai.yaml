@@ -1,4 +1,4 @@
 interface:
   display_name: "HarnessWeaver"
-  short_description: "Initialize and verify HarnessWeaver projects"
+  short_description: "Initialize, verify, migrate or roll back HarnessWeaver projects"
   default_prompt: "Use $harness-weaver to initialize a new project from the HarnessWeaver template."

@@ -61,6 +61,9 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent Loop
 
+Upgrading an existing project? Preview with `python3 scripts/migrate-project.py --target ../my-project --dry-run`
+from a full clone. See the [backup and rollback guide](docs/meta/UPGRADE_GUIDE.md).
+
 After initialization, configure trusted test commands in `config/harness.json` in the generated project.
 Use `bash scripts/verify.sh --project` for CI or `python3 scripts/agent-loop.py --run fix-01`
 after each agent edit with the same run ID. Python 3.9+ on macOS or Linux is required for these checks.

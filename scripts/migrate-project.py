@@ -24,6 +24,7 @@ FILES = [
     "docs/meta/COMMIT_GUIDE.md", "docs/harness/02-agent-failure-patterns.md",
     "docs/tasks/TASK_TEMPLATE.md", VERSION,
 ]
+HISTORY["1.0.0-rc.2"] = "33923f4"
 
 
 def snapshot(path):

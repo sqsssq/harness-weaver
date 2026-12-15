@@ -68,6 +68,12 @@ bash scripts/verify.sh --strict-instance
 
 ## Agent 验证循环
 
+升级已有项目时，在完整克隆的源仓库运行
+`python3 scripts/migrate-project.py --target ../my-project --dry-run`。
+确认预览后将 `--dry-run` 换成 `--apply`。保留输出的 BACKUP 路径，
+需要撤销时换成 `--rollback "备份文件路径"`。升级只备份受影响的工作流文件，
+业务数据请单独备份。详见[迁移与恢复指南](docs/meta/UPGRADE_GUIDE.md)。
+
 在生成项目的 `config/harness.json` 配置可信的测试命令。项目验证需要 macOS 或 Linux 和 Python 3.9+。
 CI 单次验证使用 `bash scripts/verify.sh --project`。Agent 每次修复后使用同一个编号运行
 `python3 scripts/agent-loop.py --run fix-01`，根据结果继续修复或交给人工审查。

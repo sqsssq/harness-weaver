@@ -66,7 +66,7 @@ def exercise(tmp, ref):
         assert before[Path("config/harness.json")][0] == config.read_bytes()
         assert "REVIEW_READY" in execute("bash", "scripts/verify.sh", "--project", cwd=target)
         shutil.rmtree(target / ".harness")
-    runner = target / "scripts/agent-loop.py"
+    runner = target / ".harnessweaver-version"
     merged = runner.read_bytes()
     runner.write_text("later edit")
     edited = tree(target)
@@ -94,6 +94,6 @@ def exercise(tmp, ref):
     print(ref, "migration and recovery passed")
 
 
-for revision in ("35b3273", "1881ea8", "006efb4"):
+for revision in ("35b3273", "1881ea8", "006efb4", "1a57ac1", "33923f4"):
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder), revision)

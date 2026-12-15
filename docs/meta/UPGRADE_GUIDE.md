@@ -9,6 +9,35 @@ Use this guide when an existing project based on HarnessWeaver wants to absorb n
 - Preserve local product decisions unless the project owner explicitly asks to update them.
 - Run verification before and after the upgrade.
 
+## Automatic migration
+
+Use a full Git checkout of the source with historical commits available, Git,
+Python 3.9+ and macOS or Linux. Work on an idle target outside this checkout.
+Keep an independent backup of application data. Preview is read-only.
+
+```bash
+python3 scripts/migrate-project.py --target "../my project" --dry-run
+python3 scripts/migrate-project.py --target "../my project" --apply
+# To undo, use the exact private JSON path printed after BACKUP.
+python3 scripts/migrate-project.py --target "../my project" --rollback "$BACKUP"
+```
+
+The migration uses the version marker and historical Git objects from v0.2.0
+onward. For unknown versions and pre-v0.2 projects use manual comparison below.
+Project README files, PRDs, domain rules, tasks, licenses and application data
+remain project-owned. Review them separately for outdated text. Existing project
+checks remain configured. Three-way merges preserve independent edits. Overlaps,
+custom verification scripts and unsafe paths require manual review.
+
+Apply saves only affected files and permissions in a private sibling directory.
+Keep the printed path and protect its contents. The checksum detects accidental
+corruption. Only use backups you trust. No Git commit or push occurs in the target.
+Strict structure verification runs on apply. A failed check triggers restoration.
+Run trusted product tests separately. After an interruption use rollback with the
+same target and backup. Later changes to affected files block rollback. Save those
+edits separately and reconcile before retrying. Keep historical backups until
+product acceptance. Old run reports may lack comparable workspace fingerprints.
+
 ## Recommended Upgrade Flow
 
 From the source run `python3 scripts/compare-project.py TARGET`. REVIEW includes

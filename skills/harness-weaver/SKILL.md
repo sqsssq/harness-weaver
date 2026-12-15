@@ -1,6 +1,6 @@
 ---
 name: harness-weaver
-description: Initialize, validate, audit, or upgrade HarnessWeaver projects. Use for generating or rehearsing a HarnessWeaver project, preparing init-project.env, running init-project.sh, checking --template, --instance, or --strict-instance, and Chinese requests to 创建、初始化、复用、演练、验证、审计或升级 HarnessWeaver. Do not use for generic project scaffolding.
+description: Initialize, validate, audit, migrate or roll back HarnessWeaver projects. Use for init-project.env, init-project.sh, migrate-project.py, --template, --instance, --strict-instance and Chinese requests to 创建、初始化、复用、演练、验证、审计、升级、迁移、备份或回滚 HarnessWeaver. Do not use for generic project scaffolding.
 ---
 
 # HarnessWeaver
@@ -18,13 +18,16 @@ Run the source template check for a source repository or instance and strict che
 for a generated project after reviewing its scripts. Only execute trusted configured
 project checks when product verification is in scope. Report skipped checks separately.
 
-For adoption or upgrade, run `python3 scripts/compare-project.py TARGET` from the
-source repository. Read its docs/meta/UPGRADE_GUIDE.md and review differences with
-the target. For a preview, stop after reporting. For an authorized upgrade, merge
-only relevant workflow changes, preserving local rules, tests, ignore entries,
-PRDs, license and project identity. Compare against the old scaffold if available.
-Use a disposable generated project for rendered examples when needed. Validate
-the merged target before updating its version. Report unresolved conflicts.
+For migration, read docs/meta/UPGRADE_GUIDE.md in the source checkout. Run
+`python3 scripts/migrate-project.py --target "$TARGET_PATH" --dry-run` there.
+For preview requests report the plan and stop. For an authorized upgrade review
+the changes, then replace --dry-run with --apply. Record the BACKUP path even
+on failure. Report conflicts without bypassing protections. Check trusted product
+tests separately. For requested rollback use --rollback with that trusted backup
+and the original target. Verify restored behavior. Never reinitialize over a project.
+
+For unversioned adoption use `python3 scripts/compare-project.py TARGET`.
+Preserve local rules, code, configuration, PRDs, license, secrets and project identity.
 
 ## New project inputs
 
