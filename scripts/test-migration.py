@@ -1,5 +1,7 @@
 """Exercise historical projects, including a SQLite application, outside the checkout."""
+import fcntl
 import json
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -144,7 +146,13 @@ def adoption(tmp):
     (target / "AGENTS.md").write_text("Local approvals only")
     assert "Unrecognized" in migrate(ok=False)
     before = tree(target)
-    assert "PREVIEW" in migrate("--adopt")
+    fd = os.open(target, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH)
+        assert "PREVIEW" in migrate("--adopt")
+        assert "BLOCKED" in migrate("--adopt", "--apply", ok=False)
+    finally:
+        os.close(fd)
     assert tree(target) == before
     output = migrate("--adopt", "--modules", "guides", "--apply")
     assert not (target / "scripts").exists()

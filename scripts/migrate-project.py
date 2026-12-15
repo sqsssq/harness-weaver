@@ -376,7 +376,8 @@ def main():
         raise ValueError("Choose an external generated project")
     fd = os.open(target, os.O_RDONLY)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock = fcntl.LOCK_EX if args.apply or args.rollback else fcntl.LOCK_SH
+        fcntl.flock(fd, lock | fcntl.LOCK_NB)
         if args.rollback:
             restore(target, args.rollback)
             return
