@@ -57,6 +57,7 @@ project_required_files=(
   "config/harness.json"
   "scripts/agent-loop.py"
   "docs/meta/ITERATION_LOOP_GUIDE.md"
+  "docs/meta/CONTEXT_GUIDE.md"
   "AGENTS.md"
   ".gitignore"
   ".harnessweaver-version"

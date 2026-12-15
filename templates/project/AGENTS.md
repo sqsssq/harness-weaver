@@ -78,6 +78,8 @@ scripts/        verification entry points
 
 ## Context and Implementation
 
+When continuing work, follow `docs/meta/CONTEXT_GUIDE.md` before editing.
+
 Load the task and its references first. Follow relevant code, tests and decision records
 as needed. On return, compare prior evidence with the current files before relying on it.
 

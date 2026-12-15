@@ -1,5 +1,6 @@
 """Run one verification round. The calling agent owns edits between rounds."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -111,13 +112,73 @@ def decide(results, history, config):
                 best=min(best, len(failures)), stalled=stalled)
 
 
+def workspace():
+    """Fingerprint tracked and nonignored files without staging anything."""
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=ROOT, stderr=subprocess.DEVNULL)
+
+    try:
+        if git("rev-parse", "--show-prefix").strip():
+            return None
+        paths = git("ls-files", "-co", "--exclude-standard", "-z").split(b"\0")
+        digest = hashlib.sha256()
+        for raw in sorted(set(paths) - {b""}):
+            if raw.startswith(b".harness/runs/"):
+                continue
+            path = ROOT / os.fsdecode(raw)
+            digest.update(raw + b"\0")
+            if path.is_symlink():
+                digest.update(b"link" + os.fsencode(os.readlink(path)))
+            elif path.is_file():
+                digest.update(str(path.stat().st_mode).encode())
+                with path.open("rb") as stream:
+                    for block in iter(lambda: stream.read(65536), b""):
+                        digest.update(block)
+            elif path.exists():
+                return None
+            else:
+                digest.update(b"deleted")
+        return digest.hexdigest()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def resume(run, config):
+    rounds = sorted((p for p in run.iterdir() if p.name.isdigit()), key=lambda p: int(p.name))
+    if not rounds:
+        raise ValueError("No checkpoint")
+    latest = rounds[-1]
+    if not (latest / "report.json").exists():
+        raise ValueError(f"Interrupted round {latest.name}. Inspect partial logs before restarting.")
+    report = json.loads((latest / "report.json").read_text())
+    previous = report.get("workspace")
+    current = workspace()
+    state = "UNKNOWN" if not previous or not current else ("MATCH" if previous == current else "CHANGED")
+    print("Checkpoint", latest, report["decision"])
+    print("Workspace", state)
+    print("Remaining rounds", max(0, report["config"]["max_iterations"] - int(latest.name)))
+    print("Next action", report.get("next_action") or "Review the latest report and task criteria")
+    for r in report["results"]:
+        print(r["level"], r.get("name", ""), r["status"], r.get("reason", ""))
+    if config != report["config"] or state != "MATCH":
+        raise ValueError("Reconcile current files and configuration before using previous evidence")
+
+
 def main():
     if os.environ.get("HW_CHECK_ACTIVE") == "1":
         raise ValueError("Recursive project verification")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", help="unique task attempt ID, reused across repairs")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--run", help="unique task attempt ID, reused across repairs")
+    mode.add_argument("--resume", help="inspect the last round without running checks")
+    parser.add_argument("--next-action", default="", help="short handoff note for this round")
     args = parser.parse_args()
     config = load_config()
+    identifier = args.run or args.resume
+    if identifier is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", identifier):
+        raise ValueError("Invalid run ID")
+    if args.resume is not None:
+        return resume(RUNS / args.resume, config)
     RUNS.mkdir(parents=True, exist_ok=True)
     history = []
     if args.run is None:
@@ -139,8 +200,11 @@ def main():
     summary = decide(results, history, config)
     if args.run is None and summary["failures"] and summary["decision"] != "BLOCKED":
         summary["decision"] = "FAIL"
-    report = dict(config=config, results=results, **summary)
-    (folder / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    report = dict(config=config, results=results, workspace=workspace() if args.run else None,
+                  next_action=args.next_action, **summary)
+    pending = folder / "report.tmp"
+    pending.write_text(json.dumps(report, indent=2) + "\n")
+    pending.replace(folder / "report.json")
     for r in results:
         print(r["level"], r.get("name", ""), r["status"], r.get("reason", ""))
     print(summary["decision"])

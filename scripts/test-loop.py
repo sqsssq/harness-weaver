@@ -32,15 +32,30 @@ def expect(run, status, code):
 
 
 expect(None, "BLOCKED", 2)
+subprocess.run(["git", "init", "-q"], check=True)
+
+
+def resume(run, expected, code):
+    result = subprocess.run([sys.executable, "scripts/agent-loop.py", "--resume", run],
+                            capture_output=True, text=True)
+    assert result.returncode == code and expected in result.stdout + result.stderr, result
+
+
+resume("absent", "BLOCKED", 2)
 unit = check("sum", "from sample import add\nassert add(2, 3) == 5")
 source = Path("sample.py")
 source.write_text("def add(a,b): return a-b\n")
 configure(unit)
 expect(None, "FAIL", 2)
 expect("fix", "RETRY", 1)
+resume("fix", "Remaining rounds 7", 0)
 assert "AssertionError" in Path(".harness/runs/fix/1/L2-sum/output.log").read_text()
 source.write_text("def add(a,b): return a+b\n")
+resume("fix", "Workspace CHANGED", 2)
 expect("fix", "REVIEW_READY", 0)
+resume("fix", "REVIEW_READY", 0)
+Path(".harness/runs/interrupted/1").mkdir(parents=True)
+resume("interrupted", "Interrupted", 2)
 expect("fix", "BLOCKED", 2)
 expect(None, "REVIEW_READY", 0)
 report = json.loads(Path(".harness/runs/fix/2/report.json").read_text())

@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.4.0 - 2026-12-15
+
+- Added per-round checkpoints and read-only resume with Git workspace comparison.
+
 ## v0.3.1 - 2026-12-15
 
 - Aligned agent instructions, verification evidence and commit criteria.
