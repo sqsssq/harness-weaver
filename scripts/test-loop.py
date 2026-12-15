@@ -68,6 +68,8 @@ configure(bad)
 expect("repeat", "RETRY", 1)
 expect("repeat", "RETRY", 1)
 expect("repeat", "REPEATED_FAILURE", 2)
+summary = subprocess.check_output([sys.executable, "scripts/agent-loop.py", "--retrospective"], text=True)
+assert "L2 broken FAIL" in summary and "repeat/3" in summary and "AssertionError" not in summary
 configure(bad, max_no_progress=1)
 expect("stall", "RETRY", 1)
 expect("stall", "NO_PROGRESS", 2)

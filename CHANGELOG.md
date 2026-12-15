@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.5.0 - 2026-12-15
+
+- Added local recurring failure analysis and a human-reviewed regression workflow.
+
 ## v0.4.0 - 2026-12-15
 
 - Added per-round checkpoints and read-only resume with Git workspace comparison.

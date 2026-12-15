@@ -164,6 +164,24 @@ def resume(run, config):
         raise ValueError("Reconcile current files and configuration before using previous evidence")
 
 
+def retrospective():
+    groups = {}
+    for path in sorted(RUNS.glob("*/*/report.json")):
+        try:
+            results = json.loads(path.read_text())["results"]
+            for item in results:
+                if item["status"] in ("FAIL", "BLOCKED"):
+                    key = (item["level"], item.get("name", "configuration"), item["status"])
+                    groups.setdefault(key, []).append(str(path.parent.relative_to(RUNS)))
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print("Unreadable report", path, error, file=sys.stderr)
+    for key, rounds in sorted(groups.items()):
+        if len(rounds) >= 2:
+            print(*key, len(rounds), "rounds", ", ".join(rounds))
+    if not any(len(rounds) >= 2 for rounds in groups.values()):
+        print("No recurring failures found in readable reports.")
+
+
 def main():
     if os.environ.get("HW_CHECK_ACTIVE") == "1":
         raise ValueError("Recursive project verification")
@@ -171,8 +189,11 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--run", help="unique task attempt ID, reused across repairs")
     mode.add_argument("--resume", help="inspect the last round without running checks")
+    mode.add_argument("--retrospective", action="store_true", help="summarize recurring failures")
     parser.add_argument("--next-action", default="", help="short handoff note for this round")
     args = parser.parse_args()
+    if args.retrospective:
+        return retrospective()
     config = load_config()
     identifier = args.run or args.resume
     if identifier is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", identifier):

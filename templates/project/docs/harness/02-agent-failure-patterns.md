@@ -1,5 +1,17 @@
 # Agent Failure Patterns
 
+## Review recurring failures
+
+Run `python3 scripts/agent-loop.py --retrospective` after repeated failures or at
+handoff. It groups local rounds by level, check name and status. A recurring name
+is a lead only. Compare logs, commands and inputs before attributing a cause.
+
+For a confirmed pattern, propose a minimal regression test or a specific rule.
+Record the symptom, cause, sanitized reproduction, proposed prevention and owner
+decision. Keep raw logs private. After review, reproduce the failure before the
+fix, verify the fix and document the result here. Never relax an acceptance
+criterion or automatically edit checks based on counts.
+
 ## Generic App Drift
 
 Failure: the agent builds a generic version of the app instead of the project-specific MVP loop.

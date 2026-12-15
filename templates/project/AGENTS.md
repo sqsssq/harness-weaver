@@ -35,6 +35,7 @@ Idea / PRD
 | User asks to split PRD into tasks | `docs/meta/TASK_BREAKDOWN_GUIDE.md` |
 | User asks to implement a task | `docs/meta/TASK_EXECUTION_GUIDE.md` |
 | Verify and repair a product change | `docs/meta/ITERATION_LOOP_GUIDE.md` |
+| Investigate recurring failures | `docs/harness/02-agent-failure-patterns.md` |
 | User changes or expands scope | `docs/meta/CHANGE_REQUEST_GUIDE.md` |
 | User asks to verify implementation | `docs/meta/VERIFICATION_GUIDE.md` |
 | User asks to review changed diff | `docs/meta/DIFF_REVIEW_GUIDE.md` |
