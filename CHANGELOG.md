@@ -8,6 +8,10 @@ This project follows semantic versioning. Keep new work under `Unreleased` until
 
 - No unreleased changes yet.
 
+## v0.6.0 - 2026-12-15
+
+- Run template regressions on Linux and macOS for pushes and pull requests.
+
 ## v0.5.0 - 2026-12-15
 
 - Added local recurring failure analysis and a human-reviewed regression workflow.
